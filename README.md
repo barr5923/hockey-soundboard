@@ -143,14 +143,74 @@ as one-quarter of a standard column and reflow to fill the phone grid. A phone's
 saved sizes and positions stay separate from the desktop layout and are not
 overwritten by signing in on another device. Desktop categories can also
 be resized in quarter-column steps. Resize handles support arrow keys as well.
-Each phone song list shows two songs and scrolls for
-the rest.
+Song lists fill the category down to its footer on both screens, showing as many
+songs as fit and scrolling for the rest. Narrow categories use a flatter,
+full-width Auto On/Off button.
+
+Foldable phones, including iPhone Duo, keep separate category sizes and ordering
+for the front screen, expanded inside screen, and Laptop mode. Touch viewports whose shortest
+side is at least 600 CSS pixels use the expanded layout and fit multiple columns
+when space allows. Rotating a screen or opening the keyboard keeps its layout;
+folding or unfolding switches layouts without changing songs or playback.
+The live viewport determines the screen profile, even when iOS still reports
+the other screen's dimensions. Existing phone layouts remain on the compact
+screen; the expanded and Laptop layouts start with automatic placement.
+All three layouts stay on this device, including after
+sign-in. Game mode follows the active screen's category order. Category footers
+use compact 32-pixel-high controls and a backwards-L resize grip at the very
+bottom-right edge, including arrow-key resizing. Its 5-pixel thickness matches
+the top grab bar. Reset, Shuffle, and Delete share one row even on the smallest
+front-screen categories. Below 96 pixels of content width, their buttons and
+icons shrink to fit, with 24-pixel-high buttons and space reserved for the grip.
+Autoplay switches to the next song at the selected clip's end without fading.
+Previously saved fade durations are ignored; fade controls have been removed.
+
+Run the foldable layout regression test with Node.js 22 or newer and
+Edge/Chromium: `node tests/test_foldable_layout.js`. It uses a temporary local
+server and browser profile, without accessing production data.
+
+### Laptop mode
+
+Use **Laptop mode** in the playback controls to put songs on the upper half and
+Stop, Pause, Horn, Visitor horn, Score, the menu, and Scorekeeper controls below.
+This also works in Game mode. Each half scrolls independently. Forms, including
+Add Goal, Add Penalty, Score, and Settings, open on the upper half, leaving the
+lower half available for the system keyboard. The app cannot choose the iOS
+keyboard's screen or position. Leaving laptop mode restores the normal controls
+and category layout without stopping playback or changing saved song data.
+
+Pop-ups follow the browser's visual viewport, staying above the keyboard and
+within the screen when the browser pans or resizes it. Short spaces use compact
+Goal/Penalty fields; Add Goal fits in a 300-pixel-high area. Longer forms scroll
+inside the pop-up rather than expanding off-screen. Keyboard resizing preserves
+typed data and keeps the focused field visible.
+
+In **Settings -> Screen layout**, choose **Automatic**, **Always on**, or **Off**.
+The Laptop button and selector are hidden until foldable posture or multiple
+screen segments are detected. If Safari or Edge on iOS does not expose those
+signals, enable **This is a foldable device** in the same Settings section.
+Screen size alone does not enable Laptop mode. This override stays in this browser.
+The quick button selects Always on or Off; select Automatic again to resume
+posture detection. This preference stays in the current browser and is not
+synced to other devices. Automatic mode requires a partially folded device and
+two vertically stacked viewport segments; book posture does not activate it.
+If the browser exposes segment geometry, the layout avoids the hinge. Without
+foldable APIs (including many Edge on iOS versions), Always on splits the
+available viewport in half. Safari's experimental foldable APIs must be enabled
+in its feature flags for automatic detection; the app reports availability in
+Screen layout settings.
 
 ### Game mode
 
-Choose **Game mode** to focus on playback. The playback controls stay at the
-bottom of the screen with a larger centered Stop button, and category play
-buttons are enlarged. Phones show compact
+Choose **Game mode** beside the team title to focus on playback. The playback
+controls stay at the bottom without a reserved top gap. On smaller screens,
+Pause, Horn, and Visitor horn stack to the left of the large Stop button;
+Score and mode buttons stack to its right. At widths of 600 CSS pixels or more,
+playback buttons share one row; outside Game/Laptop mode that row is beneath
+the team title. Visitor horn plays the built-in
+Default horn without changing the selected home horn. Either horn button can
+stop an active horn; Stop and Pause also control horn playback.
+Category play buttons are enlarged. Phones show compact
 category cards with Play, Auto On/Off, Reset, and Shuffle; larger screens also show song
 lists when there is room.
 The layout adapts to the screen and scrolls if there are too many categories to
@@ -328,7 +388,7 @@ Playback timing follows the player's position and pauses while buffering.
 The active song shows its current MM:SS position beside its source badge,
 including the clip's start offset. The timestamp remains visible while paused.
 
-**Stop** ends music, horn and score announcements, and cancels autoplay/crossfade timers.
+**Stop** ends music, horn and score announcements, and cancels autoplay timers.
 Resume cannot restart a stopped song; select a song or category to play again.
 Stopping before 7 seconds leaves a song unplayed; at 7 seconds or more it is
 marked played, except repeatable songs. Time spent paused does not count.

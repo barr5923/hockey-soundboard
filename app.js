@@ -5,7 +5,11 @@ const OFFLINE_MODE_KEY = 'hockey-soundboard-offline-mode-v1';
 const HIDDEN_CATEGORIES_KEY = 'hockey-soundboard-hidden-categories-v1';
 const CATEGORY_SIZES_KEY = 'hockey-soundboard-category-grid-v2';
 const MOBILE_CATEGORY_SIZES_KEY = 'hockey-soundboard-category-grid-mobile-v1';
+const EXPANDED_CATEGORY_SIZES_KEY = 'hockey-soundboard-category-grid-expanded-v1';
+const LAPTOP_CATEGORY_SIZES_KEY = 'hockey-soundboard-category-grid-laptop-v1';
+const EXPANDED_SCREEN_MIN_WIDTH = 600;
 const CATEGORY_WIDTH_UNITS = 4;
+let mobileScreenMetrics;
 const SPREADSHEET_COLUMNS = [
   'Category',
   'Song Name',
@@ -146,6 +150,9 @@ let youtubeApiRequested = false;
 let youtubeApiReady = false;
 const state = {
   gameMode: false,
+  get laptopMode() {
+    return window.SoundboardLaptopLayout.active;
+  },
   isMuted: false,
   isPaused: false,
   currentTrack: null,
@@ -158,9 +165,7 @@ const state = {
   playedThresholdTimer: null,
   autoAdvanceTimer: null,
   autoTransitionTimer: null,
-  autoFadeInterval: null,
   autoTransitioning: false,
-  pendingFadeInSeconds: 0,
   youtubeVolume: 100,
   autoplayVisited: new Map(),
   currentSound: null,
@@ -173,7 +178,15 @@ const state = {
   categorySettings: loadCategorySettings(),
   hiddenCategories: loadHiddenCategories(),
   categorySizes: loadCategorySizes(),
-  mobileCategorySizes: loadCategorySizes(MOBILE_CATEGORY_SIZES_KEY),
+  mobileLayoutProfile: getMobileLayoutProfile(),
+  mobileCategoryLayouts: {
+    compact: loadCategorySizes(MOBILE_CATEGORY_SIZES_KEY),
+    expanded: loadCategorySizes(EXPANDED_CATEGORY_SIZES_KEY),
+    laptop: loadCategorySizes(LAPTOP_CATEGORY_SIZES_KEY)
+  },
+  get mobileCategorySizes() {
+    return this.mobileCategoryLayouts[this.mobileLayoutProfile];
+  },
   categoryRenameKey: null,
   playlists: loadPlaylists(),
   settings: loadSettings(),
@@ -664,16 +677,35 @@ function loadCategorySizes(key = CATEGORY_SIZES_KEY) {
   }
 }
 
-function saveCategorySizes(mobile = false) {
-  localStorage.setItem(mobile ? MOBILE_CATEGORY_SIZES_KEY : CATEGORY_SIZES_KEY,
-    JSON.stringify(mobile ? state.mobileCategorySizes : state.categorySizes));
+function saveCategorySizes(mobile = false, profile = state.mobileLayoutProfile) {
+  const key = mobile
+    ? (profile === 'laptop' ? LAPTOP_CATEGORY_SIZES_KEY
+      : profile === 'expanded' ? EXPANDED_CATEGORY_SIZES_KEY : MOBILE_CATEGORY_SIZES_KEY)
+    : CATEGORY_SIZES_KEY;
+  localStorage.setItem(key, JSON.stringify(mobile ? state.mobileCategoryLayouts[profile] : state.categorySizes));
+}
+
+function getMobileLayoutProfile() {
+  if (window.SoundboardLaptopLayout.active) return 'laptop';
+  // iOS can retain the outer screen's dimensions after unfolding. Only use
+  // screen height for keyboard compensation when its width matches the viewport.
+  const touch = window.matchMedia('(any-pointer: coarse)').matches;
+  const height = touch && Math.abs(screen.width - window.innerWidth) < 1
+    ? Math.max(window.innerHeight, screen.height) : window.innerHeight;
+  const editing = document.activeElement?.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]');
+  if (editing && mobileScreenMetrics?.width === window.innerWidth && height < mobileScreenMetrics.height) {
+    return mobileScreenMetrics.profile;
+  }
+  const shortestSide = Math.min(window.innerWidth, height);
+  const profile = shortestSide >= EXPANDED_SCREEN_MIN_WIDTH ? 'expanded' : 'compact';
+  mobileScreenMetrics = { width: window.innerWidth, height, profile };
+  return profile;
 }
 
 function getCategorySettings(categoryKey) {
   const saved = state.categorySettings[categoryKey] || {};
   return {
-    autoplay: saved.autoplay === true,
-    crossfadeSeconds: Math.min(10, Math.max(0, Number(saved.crossfadeSeconds !== undefined ? saved.crossfadeSeconds : 2)))
+    autoplay: saved.autoplay === true
   };
 }
 
@@ -699,11 +731,6 @@ function updateCategorySetting(categoryKey, setting, value) {
         if (state.autoTransitionTimer) {
           clearTimeout(state.autoTransitionTimer);
           state.autoTransitionTimer = null;
-        }
-        if (state.customType === 'youtube') {
-          rampYouTubeVolume(100, 0);
-        } else {
-          rampPlaybackGain(1, 0);
         }
         state.autoTransitioning = false;
       }
@@ -917,30 +944,6 @@ function ensureYouTubeApi() {
   document.head.appendChild(script);
 }
 
-function rampYouTubeVolume(target, durationSeconds) {
-  if (state.autoFadeInterval) {
-    clearInterval(state.autoFadeInterval);
-    state.autoFadeInterval = null;
-  }
-  const start = state.youtubeVolume;
-  const difference = target - start;
-  const steps = Math.max(1, Math.ceil(durationSeconds * 20));
-  if (!durationSeconds) {
-    sendYouTubeVolume(target);
-    return;
-  }
-
-  let step = 0;
-  state.autoFadeInterval = window.setInterval(() => {
-    step += 1;
-    sendYouTubeVolume(start + (difference * step / steps));
-    if (step >= steps) {
-      clearInterval(state.autoFadeInterval);
-      state.autoFadeInterval = null;
-    }
-  }, (durationSeconds * 1000) / steps);
-}
-
 function clearTrackPlaybackTimers() {
   ['spectrogramTimer', 'playedThresholdTimer', 'autoAdvanceTimer', 'autoTransitionTimer'].forEach((timerKey) => {
     if (state[timerKey]) {
@@ -948,10 +951,6 @@ function clearTrackPlaybackTimers() {
       state[timerKey] = null;
     }
   });
-  if (state.autoFadeInterval) {
-    clearInterval(state.autoFadeInterval);
-    state.autoFadeInterval = null;
-  }
 }
 
 function getCurrentTrackPlayedMilliseconds() {
@@ -1010,7 +1009,7 @@ function scheduleCurrentTrackCompletion() {
   state.spectrogramTimer = window.setTimeout(() => finishCurrentTrack(state.currentTrack), remainingSeconds * 1000);
 }
 
-function startCategoryTrack(categoryKey, index, track, fadeInSeconds = 0) {
+function startCategoryTrack(categoryKey, index, track) {
   if (!isTrackIntegrationEnabled(track)) {
     setStatus('This music integration is disabled by the administrator.');
     return;
@@ -1046,8 +1045,7 @@ function startCategoryTrack(categoryKey, index, track, fadeInSeconds = 0) {
   state.currentTrackStartedAt = performance.now();
   state.currentTrackDurationSeconds = 0;
   state.autoTransitioning = false;
-  state.pendingFadeInSeconds = fadeInSeconds;
-  state.youtubeVolume = fadeInSeconds > 0 ? 0 : 100;
+  state.youtubeVolume = 100;
   if (getCategorySettings(categoryKey).autoplay) {
     const visited = state.autoplayVisited.get(categoryKey) || new Set();
     visited.add(track);
@@ -1056,7 +1054,7 @@ function startCategoryTrack(categoryKey, index, track, fadeInSeconds = 0) {
 
   const now = audioContext.currentTime;
   playbackGain.gain.cancelScheduledValues(now);
-  playbackGain.gain.setValueAtTime(fadeInSeconds > 0 ? 0 : 1, now);
+  playbackGain.gain.setValueAtTime(1, now);
   const isSpotifyTrack = Boolean(getSpotifyTrackUri(track)) && !track.audioDataUrl && !track.audioStorageId && !track.oneDriveItemId && !track.audioUrl && !track.youtubeEmbedUrl;
   const cachedSharedId = sharedAudioStorageId(track.audioUrl);
   const storedId = track.audioStorageId || (offlineAudioIds.has(cachedSharedId) ? cachedSharedId : '') || track.oneDriveItemId;
@@ -1068,13 +1066,6 @@ function startCategoryTrack(categoryKey, index, track, fadeInSeconds = 0) {
   const customPlayed = playCustomSource(track);
   if (!customPlayed) {
     playMoodCue(track);
-    if (fadeInSeconds > 0) {
-      rampPlaybackGain(1, fadeInSeconds);
-    }
-  } else if (fadeInSeconds > 0 && state.customType !== 'youtube') {
-    rampPlaybackGain(1, fadeInSeconds);
-  } else if (fadeInSeconds > 0 && state.customType === 'youtube') {
-    rampYouTubeVolume(100, fadeInSeconds);
   }
 
   renderBoard();
@@ -1090,31 +1081,11 @@ function scheduleAutomaticAdvance(categoryKey, track, durationSeconds) {
     return;
   }
 
-  const fadeSeconds = state.customType === 'spotify' ? 0 : Math.min(settings.crossfadeSeconds, durationSeconds);
-  const delayMilliseconds = Math.max(0, (durationSeconds - fadeSeconds) * 1000);
-  state.autoAdvanceTimer = window.setTimeout(() => beginAutomaticAdvance(categoryKey, track, fadeSeconds), delayMilliseconds);
-}
-
-function beginAutomaticAdvance(categoryKey, track, fadeSeconds) {
-  if (state.currentTrack !== track || state.isPaused || state.autoTransitioning) {
-    return;
-  }
-  const next = getNextUnplayedTrack(categoryKey, track);
-  if (!next) {
-    return;
-  }
-
-  state.autoTransitioning = true;
-  if (state.customType === 'youtube') {
-    rampYouTubeVolume(0, fadeSeconds);
-  } else {
-    rampPlaybackGain(0, fadeSeconds);
-  }
-  state.autoTransitionTimer = window.setTimeout(() => {
-    if (state.currentTrack === track) {
-      startCategoryTrack(categoryKey, next.index, next.track, fadeSeconds);
+  state.autoAdvanceTimer = window.setTimeout(() => {
+    if (state.currentCategoryKey === categoryKey && getCategorySettings(categoryKey).autoplay) {
+      finishCurrentTrack(track);
     }
-  }, fadeSeconds * 1000);
+  }, durationSeconds * 1000);
 }
 
 function finishCurrentTrack(track) {
@@ -1127,7 +1098,7 @@ function finishCurrentTrack(track) {
   const settings = getCategorySettings(categoryKey);
   const next = settings.autoplay ? getNextUnplayedTrack(categoryKey, track) : null;
   if (next) {
-    startCategoryTrack(categoryKey, next.index, next.track, settings.crossfadeSeconds);
+    startCategoryTrack(categoryKey, next.index, next.track);
     return;
   }
 
@@ -3927,7 +3898,7 @@ function playCustomSource(track) {
     youtubeWrap.classList.remove('hidden');
     state.customSource = source;
     state.customType = 'youtube';
-    state.youtubeVolume = state.pendingFadeInSeconds > 0 ? 0 : 100;
+    state.youtubeVolume = 100;
     const playerUrl = new URL(source);
     playerUrl.searchParams.set('start', String(startTime));
     playerUrl.searchParams.set('enablejsapi', '1');
@@ -4057,17 +4028,28 @@ function playHornAudio(source, statusMessage) {
   setStatus(statusMessage);
 }
 
-function playGoalHorn() {
+function prepareHornPlayback() {
   if (hornPlaying || activeHornAudio || activeHornOscillators.length || hornCueTimeouts.length) {
     stopHornPlayback();
     setStatus('Horn stopped.');
-    return;
+    return false;
   }
 
   if (state.isPaused) {
     state.isPaused = false;
     syncPauseButton();
   }
+  return true;
+}
+
+function playVisitorHorn() {
+  if (prepareHornPlayback()) {
+    playHornAudio('sounds/Default_Horn.wav', 'Playing visitor horn.');
+  }
+}
+
+function playGoalHorn() {
+  if (!prepareHornPlayback()) return;
 
   if (state.settings.builtInHornAudioUrl === 'custom' && state.settings.customHornDataUrl) {
     playHornAudio(state.settings.customHornDataUrl, 'Playing the custom horn.');
@@ -4357,10 +4339,9 @@ function computeCategoryPlacement(keys, columns, mobile = false) {
 
 const MOBILE_BOARD_QUERY = window.matchMedia('(max-width: 720px)');
 const TOUCH_DEVICE_QUERY = window.matchMedia('(any-pointer: coarse)');
-const MOBILE_VISIBLE_SONGS = 2;
 
 function isMobileBoardLayout() {
-  return MOBILE_BOARD_QUERY.matches || TOUCH_DEVICE_QUERY.matches;
+  return state.laptopMode || MOBILE_BOARD_QUERY.matches || TOUCH_DEVICE_QUERY.matches;
 }
 
 function categoriesInDesktopOrder(keys) {
@@ -4398,30 +4379,17 @@ function moveMobileCategory(categoryKey, targetKey, after) {
   return true;
 }
 
-function fitTrackListToVisibleSongs(list) {
-  if (!list) {
-    return;
-  }
-  const songs = list.querySelectorAll('.track-button');
-  if (songs.length <= MOBILE_VISIBLE_SONGS) {
-    list.style.maxHeight = '';
-    return;
-  }
-  const first = songs[0].getBoundingClientRect();
-  const last = songs[MOBILE_VISIBLE_SONGS - 1].getBoundingClientRect();
-  if (!first.height || !last.height) {
-    return;
-  }
-  list.style.maxHeight = `${Math.ceil(last.bottom - first.top) + 2}px`;
-}
-
 function updateCategoryGridLayout() {
+  window.SoundboardLaptopLayout.sync();
+  state.mobileLayoutProfile = getMobileLayoutProfile();
+  boardElement.dataset.screenProfile = isMobileBoardLayout() ? state.mobileLayoutProfile : 'desktop';
   const boardWidth = boardElement.clientWidth;
   if (!boardWidth) {
     return;
   }
 
   const cards = [...boardElement.querySelectorAll('.playlist-column')];
+  noVisibleCategoriesMessage.classList.toggle('hidden', cards.length > 0);
   if (state.gameMode) {
     boardElement.classList.remove('board-mobile');
     boardElement.querySelectorAll('.category-grid-cell').forEach((cell) => cell.remove());
@@ -4431,8 +4399,9 @@ function updateCategoryGridLayout() {
     const rows = Math.max(1, Math.ceil(cards.length / columns));
     const viewportBottom = (window.visualViewport?.offsetTop || 0) + (window.visualViewport?.height || window.innerHeight);
     const controlsTop = document.querySelector('.topbar').getBoundingClientRect().top;
-    const availableHeight = Math.max(0, Math.min(viewportBottom, controlsTop) - boardElement.getBoundingClientRect().top - 6);
-    boardElement.style.height = `${availableHeight}px`;
+    const availableHeight = state.laptopMode ? boardElement.getBoundingClientRect().height
+      : Math.max(0, Math.min(viewportBottom, controlsTop) - boardElement.getBoundingClientRect().top - 6);
+    boardElement.style.height = state.laptopMode ? '' : `${availableHeight}px`;
     boardElement.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
     boardElement.style.gridTemplateRows = `repeat(${rows}, minmax(80px, 1fr))`;
     boardElement.classList.toggle('game-compact', isMobileBoardLayout() || (availableHeight - CATEGORY_GRID_GAP * (rows - 1)) / rows < 180);
@@ -4461,7 +4430,8 @@ function updateCategoryGridLayout() {
     if (list) list.style.maxHeight = '';
   });
 
-  const baseColumns = mobile ? 1 : Math.max(1, Math.floor((boardWidth + CATEGORY_GRID_GAP) / (CATEGORY_GRID_MIN_COLUMN_WIDTH + CATEGORY_GRID_GAP)));
+  const baseColumns = mobile && state.mobileLayoutProfile === 'compact' ? 1
+    : Math.max(1, Math.floor((boardWidth + CATEGORY_GRID_GAP) / (CATEGORY_GRID_MIN_COLUMN_WIDTH + CATEGORY_GRID_GAP)));
   const columns = baseColumns * CATEGORY_WIDTH_UNITS;
   const cellWidth = (boardWidth - CATEGORY_GRID_GAP * (columns - 1)) / columns;
   const mobileOrder = mobile ? mobileCategoryOrder() : [];
@@ -4498,7 +4468,6 @@ function updateCategoryGridLayout() {
     card.style.gridColumn = `${rect.col + 1} / span ${rect.w}`;
     card.style.gridRow = `${rect.row + 1} / span ${rect.h}`;
     card.classList.toggle('category-narrow', rect.w * cellWidth + (rect.w - 1) * CATEGORY_GRID_GAP < 200);
-    if (mobile) fitTrackListToVisibleSongs(card.querySelector('.track-list'));
   });
 }
 
@@ -4509,8 +4478,8 @@ function getCategoryGridDropTarget(event) {
   }
   const boardRect = boardElement.getBoundingClientRect();
   const offset = state.categoryDragOffset || { x: 0, y: 0 };
-  const col = Math.round((event.clientX - boardRect.left - offset.x) / (categoryGrid.cellWidth + CATEGORY_GRID_GAP));
-  const row = Math.round((event.clientY - boardRect.top - offset.y) / (CATEGORY_GRID_ROW_HEIGHT + CATEGORY_GRID_GAP));
+  const col = Math.round((event.clientX - boardRect.left + boardElement.scrollLeft - offset.x) / (categoryGrid.cellWidth + CATEGORY_GRID_GAP));
+  const row = Math.round((event.clientY - boardRect.top + boardElement.scrollTop - offset.y) / (CATEGORY_GRID_ROW_HEIGHT + CATEGORY_GRID_GAP));
   const rect = {
     col: Math.max(0, Math.min(categoryGrid.columns - current.w, col)),
     row: Math.max(0, Math.min(categoryGrid.rows - current.h, row)),
@@ -4558,6 +4527,9 @@ function beginCategoryCardMove(event, categoryKey, column) {
   event.preventDefault();
   event.stopPropagation();
   const mobile = isMobileBoardLayout();
+  const profile = state.mobileLayoutProfile;
+  const laptop = state.laptopMode;
+  const layoutChanged = () => laptop !== state.laptopMode || mobile !== isMobileBoardLayout() || (mobile && profile !== getMobileLayoutProfile());
   const start = { x: event.clientX, y: event.clientY };
   const columnRect = column.getBoundingClientRect();
   const pointerId = event.pointerId;
@@ -4588,11 +4560,13 @@ function beginCategoryCardMove(event, categoryKey, column) {
   };
   const scrollWhileMoving = () => {
     if (!moving) return;
-    const top = Math.max(0, document.querySelector('.topbar').getBoundingClientRect().bottom);
-    const speed = point.y > window.innerHeight - 48 ? 15
-      : point.y < Math.min(window.innerHeight / 2, top + 32) ? -15 : 0;
+    const bounds = boardElement.getBoundingClientRect();
+    const top = laptop ? bounds.top : Math.max(0, document.querySelector('.topbar').getBoundingClientRect().bottom);
+    const bottom = laptop ? bounds.bottom : window.innerHeight;
+    const speed = point.y > bottom - 48 ? 15
+      : point.y < Math.min(bottom / 2, top + 32) ? -15 : 0;
     if (speed) {
-      window.scrollBy(0, speed);
+      (laptop ? boardElement : window).scrollBy(0, speed);
       updateTarget();
     }
     scrollFrame = requestAnimationFrame(scrollWhileMoving);
@@ -4603,7 +4577,7 @@ function beginCategoryCardMove(event, categoryKey, column) {
     document.removeEventListener('pointerup', finish);
     document.removeEventListener('pointercancel', finish);
     cancelAnimationFrame(scrollFrame);
-    const cancelled = finishEvent.type === 'pointercancel' || !column.isConnected || mobile !== isMobileBoardLayout();
+    const cancelled = finishEvent.type === 'pointercancel' || !column.isConnected || layoutChanged();
     state.categoryDragKey = null;
     state.categoryDragOffset = null;
     clearDropIndicators();
@@ -4621,7 +4595,7 @@ function beginCategoryCardMove(event, categoryKey, column) {
   };
   const move = (moveEvent) => {
     if (moveEvent.pointerId !== pointerId) return;
-    if (!column.isConnected || mobile !== isMobileBoardLayout()) {
+    if (!column.isConnected || layoutChanged()) {
       finish({ type: 'pointercancel', pointerId });
       return;
     }
@@ -4776,8 +4750,15 @@ function beginCategoryCardResize(event, categoryKey, column) {
   const startX = event.clientX;
   const startY = event.clientY;
   const rect = column.getBoundingClientRect();
+  const mobile = isMobileBoardLayout();
+  const profile = state.mobileLayoutProfile;
+  const laptop = state.laptopMode;
 
   const handlePointerMove = (moveEvent) => {
+    if (!column.isConnected || laptop !== state.laptopMode || mobile !== isMobileBoardLayout() || (mobile && profile !== getMobileLayoutProfile())) {
+      finishResize();
+      return;
+    }
     const width = (rect.width + moveEvent.clientX - startX + CATEGORY_GRID_GAP) / (categoryGrid.cellWidth + CATEGORY_GRID_GAP);
     const height = (rect.height + moveEvent.clientY - startY + CATEGORY_GRID_GAP) / (CATEGORY_GRID_ROW_HEIGHT + CATEGORY_GRID_GAP);
     resizeCategoryCard(categoryKey, width, height, false);
@@ -4786,7 +4767,7 @@ function beginCategoryCardResize(event, categoryKey, column) {
     document.removeEventListener('pointermove', handlePointerMove);
     document.removeEventListener('pointerup', finishResize);
     document.removeEventListener('pointercancel', finishResize);
-    saveCategorySizes(isMobileBoardLayout());
+    saveCategorySizes(mobile, profile);
   };
 
   document.addEventListener('pointermove', handlePointerMove);
@@ -4795,7 +4776,11 @@ function beginCategoryCardResize(event, categoryKey, column) {
 }
 
 window.addEventListener('resize', updateCategoryGridLayout);
+document.addEventListener('laptop-layout-changed', updateCategoryGridLayout);
 window.visualViewport?.addEventListener('resize', updateCategoryGridLayout);
+window.screen.orientation?.addEventListener('change', updateCategoryGridLayout);
+MOBILE_BOARD_QUERY.addEventListener('change', updateCategoryGridLayout);
+TOUCH_DEVICE_QUERY.addEventListener('change', updateCategoryGridLayout);
 
 function reorderSongs(sourceCategoryKey, fromIndex, targetCategoryKey, targetIndex) {
   const sourceTracks = state.playlists[sourceCategoryKey];
@@ -4965,26 +4950,6 @@ function renderBoard() {
 
     headerRow.appendChild(headerTop);
 
-    const fadeControl = document.createElement('label');
-    fadeControl.className = 'playlist-fade-control';
-    const fadeLabel = document.createElement('span');
-    fadeLabel.textContent = 'Fade to next';
-    const fadeInput = document.createElement('input');
-    fadeInput.type = 'number';
-    fadeInput.min = '0';
-    fadeInput.max = '10';
-    fadeInput.step = '0.25';
-    fadeInput.value = String(categorySettings.crossfadeSeconds);
-    fadeInput.setAttribute('aria-label', `${formatCategoryTitle(key)} fade duration in seconds`);
-    fadeInput.addEventListener('change', () => {
-      const seconds = Math.min(10, Math.max(0, Number(fadeInput.value) || 0));
-      updateCategorySetting(key, 'crossfadeSeconds', seconds);
-      fadeInput.value = String(seconds);
-    });
-    const fadeUnits = document.createElement('span');
-    fadeUnits.textContent = 'sec';
-    fadeControl.append(fadeLabel, fadeInput, fadeUnits);
-
     const resetButton = document.createElement('button');
     resetButton.type = 'button';
     resetButton.className = 'playlist-reset';
@@ -5038,13 +5003,13 @@ function renderBoard() {
       });
       delete state.categorySettings[key];
       delete state.categorySizes[key];
-      delete state.mobileCategorySizes[key];
+      Object.values(state.mobileCategoryLayouts).forEach((layout) => delete layout[key]);
       state.hiddenCategories.delete(key);
       state.autoplayVisited.delete(key);
       savePlaylists();
       saveCategorySettings();
       saveCategorySizes();
-      saveCategorySizes(true);
+      Object.keys(state.mobileCategoryLayouts).forEach((profile) => saveCategorySizes(true, profile));
       saveHiddenCategories();
       renderBoard();
       setStatus(`Deleted category: ${categoryName}.`);
@@ -5205,11 +5170,10 @@ function renderBoard() {
       resizeCategoryCard(key, w, h);
     });
 
+    footerRow.appendChild(resizeHandle);
     column.appendChild(headerRow);
-    column.appendChild(fadeControl);
     column.appendChild(list);
     column.appendChild(footerRow);
-    column.appendChild(resizeHandle);
     boardElement.appendChild(column);
   });
 
@@ -5253,7 +5217,7 @@ function renderBoard() {
 
   updateCategoryGridLayout();
   noVisibleCategoriesMessage.classList.toggle('hidden',
-    visibleCategories.length > 0 || Boolean(window.SoundboardScoreSheet));
+    visibleCategories.length > 0 || (Boolean(window.SoundboardScoreSheet) && !state.laptopMode));
   noVisibleCategoriesMessage.textContent = state.gameMode
     ? 'No categories are visible. Exit game mode to choose categories.'
     : 'All categories are hidden. Select a category above to show it.';
@@ -5379,11 +5343,13 @@ function renameCategory(categoryKey, rawName) {
     delete state.categorySizes[categoryKey];
     saveCategorySizes();
   }
-  if (Object.prototype.hasOwnProperty.call(state.mobileCategorySizes, categoryKey)) {
-    state.mobileCategorySizes[newKey] = state.mobileCategorySizes[categoryKey];
-    delete state.mobileCategorySizes[categoryKey];
-    saveCategorySizes(true);
-  }
+  Object.entries(state.mobileCategoryLayouts).forEach(([profile, layout]) => {
+    if (Object.prototype.hasOwnProperty.call(layout, categoryKey)) {
+      layout[newKey] = layout[categoryKey];
+      delete layout[categoryKey];
+      saveCategorySizes(true, profile);
+    }
+  });
 
   if (Object.prototype.hasOwnProperty.call(state.categorySettings, categoryKey)) {
     state.categorySettings[newKey] = state.categorySettings[categoryKey];
@@ -5440,7 +5406,6 @@ function stopAllPlayback() {
   state.currentTrackStartedAt = 0;
   state.currentTrackDurationSeconds = 0;
   state.autoTransitioning = false;
-  state.pendingFadeInSeconds = 0;
   rampPlaybackGain(1, 0);
   renderBoard();
   setStatus('Playback stopped. Select a song to start playback.');
@@ -5895,6 +5860,7 @@ youtubePlayer.addEventListener('load', () => {
   }
 });
 goalHornButton.addEventListener('click', playGoalHorn);
+document.getElementById('visitorHorn').addEventListener('click', playVisitorHorn);
 settingsToggleButton.addEventListener('click', toggleSettingsPanel);
 document.body.appendChild(settingsPanel);
 document.getElementById('closeSettings').addEventListener('click', closeSettingsPanel);

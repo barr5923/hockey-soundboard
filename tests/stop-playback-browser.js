@@ -5,8 +5,8 @@ async function runStopPlaybackBrowserTests() {
   const keys = ['playlists', 'currentTrack', 'currentCategoryKey', 'currentTrackIndex',
     'currentTrackElapsedMs', 'currentTrackStartedAt', 'currentTrackDurationSeconds',
     'customType', 'customSource', 'customDuration', 'autoTransitioning',
-    'pendingFadeInSeconds', 'isPaused', 'spectrogramTimer', 'playedThresholdTimer',
-    'autoAdvanceTimer', 'autoTransitionTimer', 'autoFadeInterval'];
+    'isPaused', 'spectrogramTimer', 'playedThresholdTimer',
+    'autoAdvanceTimer', 'autoTransitionTimer'];
   const original = Object.fromEntries(keys.map((key) => [key, state[key]]));
   const save = savePlaylists;
   const render = renderBoard;
@@ -38,7 +38,6 @@ async function runStopPlaybackBrowserTests() {
       state.autoTransitioning = true;
       state.spectrogramTimer = null;
       state.playedThresholdTimer = null;
-      state.autoFadeInterval = null;
       state.autoAdvanceTimer = setTimeout(() => { advances += 1; }, 20);
       state.autoTransitionTimer = setTimeout(() => { advances += 1; }, 20);
       document.getElementById('stopPlayback').click();
@@ -57,7 +56,7 @@ async function runStopPlaybackBrowserTests() {
     state.currentTrackElapsedMs = 0;
     state.customType = 'file';
     customAudio.src = 'sounds/Default_Horn.wav';
-    stopMusicPlayback();
+    stopActiveCustomPlayback();
     assert(customAudio.paused && !customAudio.getAttribute('src')
       && customAudio.onended === null && customAudio.onloadedmetadata === null,
     'Local media was not stopped and detached');

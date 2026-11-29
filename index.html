@@ -6,7 +6,7 @@
     <title>Hockey Game Soundboard</title>
     <meta name="theme-color" content="#0e2d47" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=91" />
+    <link rel="stylesheet" href="styles.css?v=99" />
   </head>
   <body>
     <div class="page-shell">
@@ -17,18 +17,20 @@
             <p class="eyebrow">Game night audio</p>
             <h1 id="soundboardTitle" tabindex="0" title="Long press to rename soundboard">Hockey Soundboard</h1>
           </div>
+          <button id="gameModeToggle" class="top-button neutral" type="button" aria-pressed="false">Game mode</button>
         </div>
 
         <div class="top-controls">
           <button id="stopPlayback" class="top-button stop-button" type="button" aria-label="Stop all playback">Stop</button>
           <button id="pauseToggle" class="top-button accent" type="button">Pause</button>
           <button id="goalHorn" class="top-button danger" type="button">Horn</button>
+          <button id="visitorHorn" class="top-button neutral" type="button">Visitor horn</button>
           <span class="score-wrap">
             <button id="scoreButton" class="top-button score-button" type="button">Score</button>
             <button id="scoreTeamsButton" class="score-teams-button" type="button" aria-label="Score announcement teams" title="Score announcement teams">⚙</button>
           </span>
           <div class="game-mode-controls">
-            <button id="gameModeToggle" class="top-button neutral" type="button" aria-pressed="false">Game mode</button>
+            <button id="laptopModeToggle" class="top-button neutral" type="button" aria-pressed="false">Laptop mode</button>
           </div>
         </div>
       </header>
@@ -59,6 +61,20 @@
             <button class="top-button neutral" type="submit">Change password</button>
             <p id="changePasswordStatus" class="spotify-connection-status" role="status"></p>
           </form>
+          <h3>Screen layout</h3>
+          <label class="settings-row">
+            <span>This is a foldable device</span>
+            <input id="foldableDevice" type="checkbox" />
+          </label>
+          <label id="laptopModePreferenceRow" class="settings-row block" hidden>
+            <span>Laptop mode</span>
+            <select id="laptopModePreference">
+              <option value="auto">Automatic</option>
+              <option value="on">Always on</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+          <p id="laptopModeStatus" class="spotify-connection-status" role="status" aria-live="polite"></p>
           <h3>Brand settings</h3>
 
           <label class="settings-row">
@@ -592,6 +608,7 @@
       </form>
     </div>
 
+    <section id="laptopControls" class="laptop-controls" aria-label="Laptop playback and score controls" hidden></section>
     <div class="side-menu">
       <button class="side-menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sideMenuList">☰</button>
       <div id="sideMenuList" class="side-menu-list hidden">
@@ -780,7 +797,8 @@
     <script src="onedrive.js?v=2"></script>
     <script src="apple-music.js?v=4"></script>
     <script src="song-picker.js?v=2"></script>
-    <script src="auth.js?v=44"></script>
+    <script src="laptop-layout.js?v=4"></script>
+    <script src="auth.js?v=50"></script>
     <script src="roster.js?v=11"></script>
     <script src="score-sheet.js?v=4"></script>
     <script src="game-rules.js?v=1"></script>

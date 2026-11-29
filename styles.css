@@ -400,11 +400,13 @@ h1 {
 
 .game-mode-controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .game-mode-controls .top-button {
   min-width: 0;
+  min-height: 44px;
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 0.72rem;
@@ -1747,59 +1749,50 @@ body:not(.game-mode) .playlist-column {
   color: #9bffd0;
 }
 
-.playlist-fade-control {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: -2px 0 10px;
-  color: var(--muted);
-  font-size: 0.7rem;
-  flex-shrink: 0;
-}
-
-.playlist-fade-control input {
-  width: 54px;
-  min-width: 0;
-  padding: 4px 5px;
-  border: 1px solid rgba(128, 203, 255, 0.28);
-  border-radius: 6px;
-  background: rgba(4, 20, 31, 0.7);
-  color: var(--text);
-  font: inherit;
-}
-
 .playlist-footer {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
+  justify-items: center;
+  gap: 4px;
   margin-top: auto;
-  padding-top: 12px;
-  padding-right: 24px;
+  padding: 6px 16px 0 0;
   flex-shrink: 0;
+}
+
+.playlist-footer > button:not(.playlist-resize-handle) {
+  width: min(100%, clamp(24px, 10cqi, 32px));
+  height: 32px;
+  min-width: 0;
+  padding: 0;
+  font-size: clamp(0.8rem, 4cqi, 1rem);
 }
 
 .playlist-resize-handle {
   position: absolute;
-  right: 3px;
-  bottom: 21px;
+  right: 0;
+  bottom: 0;
   z-index: 2;
   display: grid;
-  place-items: center;
+  place-items: end;
   width: 20px;
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 0 0 8px 0;
   background: transparent;
   color: var(--muted);
-  font-size: 1rem;
-  line-height: 1;
   cursor: nwse-resize;
   touch-action: none;
 }
 
 .playlist-resize-handle::after {
-  content: '↘';
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-right: 5px solid currentColor;
+  border-bottom: 5px solid currentColor;
+  border-radius: 0 0 8px 0;
 }
 
 .playlist-resize-handle:hover,
@@ -2807,7 +2800,7 @@ body:not(.game-mode) .playlist-column {
 
 body.game-mode .page-shell {
   max-width: none;
-  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+  padding: 0 max(6px, env(safe-area-inset-right))
     max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
 }
 
@@ -2835,7 +2828,7 @@ body.game-mode .topbar {
 
 body.game-mode .top-controls {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.8fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.8fr) repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: clamp(3px, 1vw, 10px);
 }
@@ -2850,8 +2843,9 @@ body.game-mode .game-mode-controls {
 body.game-mode #pauseToggle { grid-column: 1; }
 body.game-mode #goalHorn { grid-column: 2; }
 body.game-mode #stopPlayback { grid-column: 3; }
-body.game-mode .score-wrap { grid-column: 4; }
-body.game-mode .game-mode-controls { grid-column: 5; }
+body.game-mode #visitorHorn { grid-column: 4; }
+body.game-mode .score-wrap { grid-column: 5; }
+body.game-mode .game-mode-controls { grid-column: 6; }
 
 body.game-mode .top-controls .top-button {
   width: 100%;
@@ -2876,7 +2870,8 @@ body.game-mode .score-wrap .score-button {
 
 body.game-mode .game-mode-controls {
   position: static;
-  display: block;
+  display: grid;
+  gap: 3px;
 }
 
 body.game-mode .status-bar {
@@ -2924,18 +2919,8 @@ body.game-mode .playlist-column {
 }
 
 .board.board-mobile .track-list {
-  flex: 0 1 auto;
+  flex: 1 1 0;
   gap: 8px;
-}
-
-.board.board-mobile .playlist-resize-handle {
-  width: 36px;
-  height: 36px;
-  bottom: 13px;
-}
-
-.board.board-mobile .playlist-footer {
-  padding-right: 44px;
 }
 
 body.game-mode .category-grab-bar {
@@ -2998,7 +2983,6 @@ body.game-mode .playlist-shuffle {
   height: 44px;
 }
 
-body.game-mode .playlist-fade-control,
 body.game-mode .playlist-footer,
 body.game-mode .playlist-resize-handle,
 body.game-mode .track-drag-handle,
@@ -3031,19 +3015,19 @@ body.game-mode .board.game-compact .playlist-play {
 
 @media (max-width: 720px) {
   .page-shell {
-    padding-top: max(12.5vh, env(safe-area-inset-top));
+    padding-top: max(10px, env(safe-area-inset-top));
   }
 
   body.game-mode .page-shell {
-    padding-top: max(6px, env(safe-area-inset-top));
+    padding-top: 0;
   }
 
   .topbar {
-    top: max(12.5vh, env(safe-area-inset-top));
+    top: max(10px, env(safe-area-inset-top));
   }
 
   .side-menu {
-    top: calc(max(12.5vh, env(safe-area-inset-top)) + 8px);
+    top: calc(max(10px, env(safe-area-inset-top)) + 8px);
   }
 
   .top-controls > #stopPlayback {
@@ -3092,32 +3076,11 @@ body.game-mode .board.game-compact .playlist-play {
 }
 
 .category-narrow .playlist-autoplay {
-  align-self: center;
-  width: min(44px, 100%);
-  padding: 0 2px;
+  align-self: stretch;
+  width: 100%;
+  height: 24px;
+  padding: 0 3px;
   font-size: 0.6rem;
-}
-
-.category-narrow .playlist-fade-control {
-  flex-wrap: wrap;
-  gap: 2px;
-  margin-bottom: 5px;
-  font-size: 0.6rem;
-}
-
-.category-narrow .playlist-fade-control input {
-  width: calc(100% - 16px);
-}
-
-.board .category-narrow .playlist-footer {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 5px 0 36px;
-}
-
-.board .category-narrow .playlist-resize-handle {
-  bottom: 3px;
 }
 
 .category-narrow .track-list {
@@ -3166,53 +3129,501 @@ body.game-mode .board.game-compact .playlist-play {
   }
 
   .category-narrow .playlist-autoplay {
-    flex: 0 0 46px;
-    width: 46px;
-  }
-
-  .category-narrow .playlist-fade-control {
-    flex-wrap: nowrap;
-  }
-
-  .category-narrow .playlist-fade-control span {
-    white-space: nowrap;
-  }
-
-  .category-narrow .playlist-fade-control input {
-    flex: 1 1 30px;
-    width: auto;
-    min-width: 30px;
-  }
-
-  .board .category-narrow .playlist-footer {
-    flex-direction: row;
-    align-items: center;
-    padding: 5px 24px 0 0;
-  }
-
-  .board .category-narrow .playlist-resize-handle {
-    bottom: 12px;
-  }
-
-  @media (max-width: 720px) {
-    .board.board-mobile .category-narrow .playlist-footer {
-      padding: 5px 0 36px;
-    }
-
-    .board.board-mobile .category-narrow .playlist-resize-handle {
-      bottom: 3px;
-    }
+    align-self: center;
+    flex: 0 0 56px;
+    width: 56px;
   }
 }
 
-@container (min-width: 116px) {
-  @media (max-width: 720px) {
-    .board.board-mobile .category-narrow .playlist-footer {
-      padding: 5px 40px 0 0;
-    }
+@container (width < 96px) {
+  .board .playlist-footer {
+    gap: 2px;
+  }
 
-    .board.board-mobile .category-narrow .playlist-resize-handle {
-      bottom: 6px;
-    }
+  .board .playlist-footer > button:not(.playlist-resize-handle) {
+    width: min(100%, 24px);
+    height: 24px;
+    font-size: min(0.8rem, 15cqi);
+  }
+}
+
+:root {
+  --laptop-upper-top: 0px;
+  --laptop-upper-left: 0px;
+  --laptop-upper-width: 100vw;
+  --laptop-upper-height: 50dvh;
+  --laptop-lower-top: 50dvh;
+  --laptop-lower-left: 0px;
+  --laptop-lower-width: 100vw;
+  --laptop-lower-height: 50dvh;
+}
+
+@media (vertical-viewport-segments: 2) {
+  :root {
+    --laptop-upper-top: env(viewport-segment-top 0 0, 0px);
+    --laptop-upper-left: env(viewport-segment-left 0 0, 0px);
+    --laptop-upper-width: env(viewport-segment-width 0 0, 100vw);
+    --laptop-upper-height: env(viewport-segment-height 0 0, 50dvh);
+    --laptop-lower-top: env(viewport-segment-top 0 1, 50dvh);
+    --laptop-lower-left: env(viewport-segment-left 0 1, 0px);
+    --laptop-lower-width: env(viewport-segment-width 0 1, 100vw);
+    --laptop-lower-height: env(viewport-segment-height 0 1, 50dvh);
+  }
+}
+
+.laptop-controls[hidden] {
+  display: none;
+}
+
+body.laptop-mode {
+  overflow: hidden;
+}
+
+body.laptop-mode .page-shell {
+  padding: 0;
+  max-width: none;
+}
+
+body.laptop-mode .brand-block,
+body.laptop-mode .builtin-picker,
+body.laptop-mode .category-visibility-picker,
+body.laptop-mode .tips-box,
+body.laptop-mode #integrationNotice {
+  display: none;
+}
+
+body.laptop-mode .board {
+  position: fixed;
+  top: calc(var(--laptop-upper-top) + max(6px, env(safe-area-inset-top)));
+  left: var(--laptop-upper-left);
+  width: var(--laptop-upper-width);
+  height: calc(var(--laptop-upper-height) - max(6px, env(safe-area-inset-top)) - 6px);
+  padding: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
+
+body.laptop-mode.game-mode .board {
+  top: var(--laptop-upper-top);
+  height: var(--laptop-upper-height);
+}
+
+body.laptop-mode .no-visible-categories {
+  position: fixed;
+  top: calc(var(--laptop-upper-top) + 12px);
+  left: calc(var(--laptop-upper-left) + 12px);
+  z-index: 2;
+}
+
+body.laptop-mode .laptop-controls {
+  position: fixed;
+  top: var(--laptop-lower-top);
+  left: var(--laptop-lower-left);
+  width: var(--laptop-lower-width);
+  height: min(var(--laptop-lower-height), calc(100dvh - var(--laptop-lower-top)));
+  padding: 6px max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  z-index: 20;
+}
+
+body.laptop-mode .topbar {
+  position: sticky;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  display: block;
+  padding: 4px 4px 4px 52px;
+  margin: 0 0 6px;
+  border-radius: 8px;
+}
+
+body.laptop-mode .top-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 5px;
+}
+
+body.laptop-mode #stopPlayback,
+body.laptop-mode #pauseToggle,
+body.laptop-mode #goalHorn,
+body.laptop-mode #visitorHorn,
+body.laptop-mode .score-wrap {
+  grid-column: auto;
+  min-width: 0;
+}
+
+body.laptop-mode .top-controls .top-button {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 3px;
+  font-size: clamp(0.65rem, 2vw, 0.95rem);
+  line-height: 1.1;
+}
+
+body.laptop-mode .game-mode-controls {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+body.laptop-mode .side-menu {
+  display: block;
+  position: absolute;
+  top: 6px;
+  left: 4px;
+}
+
+body.laptop-mode .side-menu-toggle {
+  width: 44px;
+  height: 44px;
+}
+
+body.laptop-mode .side-menu-list {
+  max-height: max(100px, calc(var(--laptop-lower-height) - 72px));
+  overflow-y: auto;
+  max-width: calc(var(--laptop-lower-width) - 24px);
+}
+
+body.laptop-mode .status-bar {
+  position: static;
+  width: auto;
+  max-width: none;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body.laptop-mode .laptop-controls .scorekeeper-category {
+  min-height: 0;
+  padding: 8px;
+  box-shadow: none;
+  overflow: visible;
+  container-type: normal;
+}
+
+body.laptop-mode .laptop-controls .category-grab-bar,
+body.laptop-mode .laptop-controls .playlist-resize-handle {
+  display: none;
+}
+
+body.laptop-mode .scorekeeper-category-actions {
+  flex: none;
+  gap: 6px;
+}
+
+body.laptop-mode .scorekeeper-category-buttons {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+body.laptop-mode .laptop-controls .scorekeeper-category-buttons > .score-sheet-quick-button {
+  display: block;
+  min-height: 44px;
+  padding: 6px;
+}
+
+.song-editor,
+.settings-panel {
+  --dialog-top: var(--visible-top, 0px);
+  --dialog-left: var(--visible-left, 0px);
+  --dialog-width: var(--visible-width, 100vw);
+  --dialog-height: var(--visible-height, 100dvh);
+  top: var(--dialog-top);
+  left: var(--dialog-left);
+  right: auto;
+  bottom: auto;
+  width: var(--dialog-width);
+  height: var(--dialog-height);
+  padding: 8px;
+  overflow: hidden;
+  z-index: 80;
+  container: dialog-area / size;
+}
+
+body.laptop-mode .song-editor,
+body.laptop-mode .settings-panel {
+  --dialog-top: max(var(--laptop-upper-top), var(--visible-top, 0px));
+  --dialog-left: max(var(--laptop-upper-left), var(--visible-left, 0px));
+  --dialog-width: max(0px, calc(min(calc(var(--laptop-upper-left) + var(--laptop-upper-width)),
+    calc(var(--visible-left, 0px) + var(--visible-width, 100vw))) - var(--dialog-left)));
+  --dialog-height: max(0px, calc(min(calc(var(--laptop-upper-top) + var(--laptop-upper-height)),
+    calc(var(--visible-top, 0px) + var(--visible-height, 100dvh))) - var(--dialog-top)));
+}
+
+.song-editor > :first-child,
+.settings-panel > :first-child {
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.score-sheet-card .score-sheet-quick-controls {
+  max-height: calc(100cqh - 48px - max(8px, env(safe-area-inset-top)));
+}
+
+.score-sheet-entry-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.score-sheet-entry-card > h3,
+.score-sheet-entry-card > .auth-error,
+.score-sheet-entry-card > .editor-grid {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.score-sheet-entry-card > .auth-error:empty {
+  display: none;
+}
+
+.score-sheet-entry-card .editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.score-sheet-entry-card .editor-field {
+  min-width: 0;
+  gap: 4px;
+}
+
+.score-sheet-entry-card input,
+.score-sheet-entry-card select {
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+}
+
+.score-sheet-entry-card > button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px;
+}
+
+@container dialog-area (height < 420px) {
+  .score-sheet-card .score-sheet-quick-controls {
+    position: static;
+    max-height: none;
+  }
+
+  .score-sheet-entry-card {
+    padding: 8px;
+    gap: 4px;
+  }
+
+  .score-sheet-entry-card > h3 {
+    font-size: 1rem;
+  }
+
+  .score-sheet-entry-card .editor-grid {
+    gap: 2px;
+  }
+
+  .score-sheet-entry-card .editor-field {
+    gap: 2px;
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  .score-sheet-entry-card input,
+  .score-sheet-entry-card select {
+    height: 32px;
+    padding: 4px;
+  }
+}
+
+@media (min-width: 600px) {
+  body.laptop-mode .top-controls {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  body.laptop-mode .game-mode-controls {
+    grid-column: span 2;
+  }
+
+  body.laptop-mode .scorekeeper-category-buttons {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.brand-block > div {
+  min-width: 0;
+}
+
+.brand-block > #gameModeToggle {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 10px;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .brand-block {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .brand-block > div {
+    flex: 1 1 0;
+  }
+}
+
+@media (max-width: 599px) {
+  .top-controls,
+  body.game-mode .top-controls,
+  body.laptop-mode .top-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(44px, auto));
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .top-controls > #stopPlayback,
+  body.game-mode #stopPlayback,
+  body.laptop-mode #stopPlayback {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .top-controls > #pauseToggle,
+  body.game-mode #pauseToggle,
+  body.laptop-mode #pauseToggle {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .top-controls > #goalHorn,
+  body.game-mode #goalHorn,
+  body.laptop-mode #goalHorn {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .top-controls > #visitorHorn,
+  body.game-mode #visitorHorn,
+  body.laptop-mode #visitorHorn {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .top-controls > .score-wrap,
+  body.game-mode .score-wrap,
+  body.laptop-mode .score-wrap {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .top-controls > .game-mode-controls {
+    grid-column: 3;
+    grid-row: 2 / 4;
+    display: grid;
+  }
+
+  body.game-mode .game-mode-controls,
+  body.laptop-mode .game-mode-controls {
+    display: contents;
+  }
+
+  #gameModeToggle {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .game-mode-controls > #laptopModeToggle {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  body.game-mode #laptopModeToggle,
+  body.laptop-mode #laptopModeToggle {
+    grid-column: 3;
+    grid-row: 3;
+  }
+
+  .top-controls .top-button {
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 2px;
+    white-space: normal;
+    line-height: 1.1;
+  }
+}
+
+@media (min-width: 600px) {
+  body:not(.game-mode):not(.laptop-mode) .topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body:not(.game-mode):not(.laptop-mode) .brand-block {
+    width: 100%;
+  }
+
+  body:not(.game-mode):not(.laptop-mode) .top-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 5px;
+  }
+
+  body:not(.game-mode):not(.laptop-mode) .top-controls > #stopPlayback {
+    grid-column: auto;
+    min-width: 0;
+  }
+
+  body:not(.game-mode):not(.laptop-mode) .top-controls .top-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 3px;
+    font-size: clamp(0.65rem, 1.6vw, 0.95rem);
+    white-space: normal;
+  }
+
+  body.game-mode .top-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.8fr) repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  body.game-mode .game-mode-controls,
+  body.laptop-mode .game-mode-controls {
+    display: contents;
+  }
+
+  body.game-mode .top-controls > .top-button,
+  body.game-mode .score-wrap,
+  body.game-mode .game-mode-controls > .top-button {
+    grid-row: 1;
+  }
+
+  body.game-mode #gameModeToggle {
+    grid-column: 6;
+  }
+
+  body.game-mode #laptopModeToggle {
+    grid-column: 7;
+  }
+
+  body.laptop-mode #gameModeToggle,
+  body.laptop-mode #laptopModeToggle {
+    grid-column: auto;
   }
 }

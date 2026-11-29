@@ -5,7 +5,7 @@ async function runClipPlaybackBrowserTests() {
   const keys = ['currentTrack', 'customType', 'currentTrackElapsedMs',
     'currentTrackStartedAt', 'currentTrackDurationSeconds', 'isPaused', 'spectrogramTimer',
     'currentCategoryKey', 'currentTrackIndex', 'categorySettings', 'autoTransitioning',
-    'playedThresholdTimer', 'autoAdvanceTimer', 'autoTransitionTimer', 'autoFadeInterval'];
+    'playedThresholdTimer', 'autoAdvanceTimer', 'autoTransitionTimer'];
   const original = Object.fromEntries(keys.map((key) => [key, state[key]]));
   const functions = {
     completion: scheduleCurrentTrackCompletion, threshold: schedulePlayedThreshold,
@@ -72,13 +72,12 @@ async function runClipPlaybackBrowserTests() {
     spotifyEmbedController = { pause: () => { pauses += 1; } };
     markCurrentTrackPlayed = () => {};
     rampPlaybackGain = () => {};
-    state.categorySettings = { 'clip-test': { autoplay: false, crossfadeSeconds: 0 } };
+    state.categorySettings = { 'clip-test': { autoplay: false } };
     state.currentCategoryKey = 'clip-test';
     state.autoTransitioning = false;
     state.playedThresholdTimer = null;
     state.autoAdvanceTimer = null;
     state.autoTransitionTimer = null;
-    state.autoFadeInterval = null;
     finishCurrentTrack = functions.finish;
     update(10000);
     assert(pauses === 1 && state.currentTrack === null && state.currentTrackStartedAt === 0,

@@ -1,16 +1,17 @@
-const CACHE_NAME = 'hockey-soundboard-shell-v88';
+const CACHE_NAME = 'hockey-soundboard-shell-v97';
 const APP_SHELL = [
   './index.html',
   './how-to.html',
   './msal-redirect.html',
   './msal-redirect-bridge.js?v=1',
-  './styles.css?v=91',
-  './app.js?v=123',
+  './styles.css?v=99',
+  './app.js?v=129',
   './integration-controls.js?v=4',
   './onedrive.js?v=2',
   './apple-music.js?v=4',
   './song-picker.js?v=2',
-  './auth.js?v=44',
+  './laptop-layout.js?v=4',
+  './auth.js?v=50',
   './roster.js?v=11',
   './score-sheet.js?v=4',
   './game-rules.js?v=1',

@@ -1,10 +1,12 @@
 (() => {
-  const APP_SCRIPT = 'app.js?v=123';
+  const APP_SCRIPT = 'app.js?v=129';
   const PREFIX = 'hockey-soundboard-';
   const LOCAL_ONLY_KEYS = new Set([
     'hockey-soundboard-offline-mode-v1',
     'hockey-soundboard-category-grid-v2',
-    'hockey-soundboard-category-grid-mobile-v1'
+    'hockey-soundboard-category-grid-mobile-v1',
+    'hockey-soundboard-category-grid-expanded-v1',
+    'hockey-soundboard-category-grid-laptop-v1'
   ]);
   const LAST_USER_KEY = 'hs-auth-last-user';
   const AUDIO_DB_BASE = 'hockey-soundboard-audio-v1';
