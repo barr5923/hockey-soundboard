@@ -75,6 +75,12 @@
     } else if (gameToggle.previousSibling !== gameToggleAnchor) {
       gameToggleAnchor.after(gameToggle);
     }
+    if (!active && !document.body.classList.contains('game-mode')
+      && window.matchMedia('(min-width: 600px)').matches) {
+      if (toggle.previousSibling !== gameToggle) gameToggle.after(toggle);
+    } else if (toggle.parentElement !== modeControls) {
+      modeControls.appendChild(toggle);
+    }
     if (active) {
       if (toolbar.parentElement !== dock) dock.prepend(toolbar);
       if (menu.parentElement !== toolbar) toolbar.prepend(menu);

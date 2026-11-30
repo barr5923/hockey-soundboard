@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="72" fill="#0e2d47"/>
+  <path d="M47 125C77 122 95 131 121 142L177 151L219 121L261 151L317 142C343 131 361 122 391 125L430 130C445 131 459 139 467 153L483 179C495 202 492 231 474 249L446 278C423 299 395 290 371 293H155C130 291 102 299 80 278L53 249C34 231 31 202 43 179L57 153C63 139 77 131 92 130Z" fill="#1b4f7f" stroke="#d5e8ff" stroke-width="6"/>
+  <path d="M138 148L185 143L215 127L246 146L276 143L308 127L334 143L384 148L363 190L326 199L309 169L272 197L239 164L205 197L168 169L154 199L115 190Z" fill="#f6c34c"/>
+  <path d="M183 216H332L304 265H208Z" fill="#d9eafb"/>
+  <text x="256" y="188" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="900" letter-spacing="5" fill="#0a1c2c">STB</text>
+  <text x="256" y="245" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="800" letter-spacing="3" fill="#0a1c2c">SEATTLE</text>
+  <rect x="64" y="322" width="384" height="112" rx="22" fill="#f6c34c"/>
+  <text x="256" y="405" text-anchor="middle" font-family="Arial, sans-serif" font-size="85" font-weight="900" letter-spacing="5" fill="#0e2d47">TEST</text>
+</svg>

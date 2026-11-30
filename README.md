@@ -32,15 +32,28 @@ replaced. Tracks without a verified uploaded audio match are not included.
 
 ### Managing shared songs and templates
 
-Open **Local Song Management** from the side menu to search all shared songs,
-see category templates, or filter **To Sort** for songs not assigned to a saved
-template. Administrators can drop files or choose files to upload, edit library
-names and descriptions, and create category templates. Renaming a library song
+Open **Local Song Management** from the side menu for a full-screen workspace.
+The **All songs** tab searches shared songs and filters **To Sort** for songs not
+assigned to a saved template. Select a song to preview it, seek by slider or
+enter `MM:SS.fff`, and see its category-template and personal-board timings.
+Time fields insert the colon automatically as you type; use the decimal key for
+fractions of a second.
+Use the position buttons to set start and stop times precisely. Saving a
+personal-board entry does not change a template, and vice versa. On small screens, use **Back to songs** to
+return to the list. **Category templates** is a separate tab.
+To update one of your categories, choose it and a template in that tab and
+select **Update from selected template**. Missing songs are added with the
+template's timings; existing songs and their personal edits are left unchanged.
+Songs are matched by their shared audio file, even if renamed. The latest saved
+template is fetched when you update; unsaved drafts must first be saved or discarded.
+Administrators can upload files, edit library names, and create category
+templates. Renaming a library song
 updates that song's name in saved shared playlists, personal boards, and the
 default board, while preserving timings and other details. Signed-in devices
 refresh names while online; offline devices receive changes after reconnecting.
-Save or discard category drafts before renaming a library song. Drag a song to a
-category or choose it from that category's **Add song** menu, then save the
+Save or discard category drafts before renaming a library song. Use **Add to
+category** in the song details or choose a song from a template's **Add song**
+menu, then save the
 category. Editing or removing an entry changes that template only: existing
 personal board copies are not changed. Other signed-in users have read-only
 access and can add shared playlists to their boards.
@@ -51,13 +64,15 @@ saved shared category, personal board, or default board references it. Unsaved
 changes on other devices are not visible to this check. Offline downloads
 already stored on devices are not removed automatically.
 
-Category entries have their own names, descriptions, and start/stop times.
-Existing timings are preserved. A new entry starts at `00:00` and plays to the
+Category entries have their own names and start/stop times.
+Existing timings, including fractional seconds, are preserved. A new entry starts at `00:00` and plays to the
 end of the file; the table displays the file's duration when known, or
 **Unknown** otherwise. Changing that stop field sets an explicit stop time.
 Unsaved edits are drafts, and a conflicting update requires closing and
 reopening the manager before trying again. Management and uploads require an
-internet connection.
+internet connection. Song descriptions are removed from the active shared library,
+saved boards, and category templates without creating a backup; devices remove
+their saved descriptions when they run this version.
 
 ### Downloading playlists for offline use
 
@@ -135,11 +150,17 @@ categories, and anyone already signed in must reload to see the change.
 ## Phone layout
 
 On screens 720px wide or narrower, and on touch-first devices in either
-orientation, categories use a separate local device layout.
-Drag a category by its top-center grab bar to rearrange it; on phones, other
-categories reflow around it. The grab bar also supports arrow keys. Drag the
-bottom-right handle to resize a category; categories can be as narrow
-as one-quarter of a standard column and reflow to fill the phone grid. A phone's
+orientation, categories use a separate local device layout. In Normal mode,
+the header stays in place while the board options and categories scroll. Expanded
+built-in sounds open with the + button, fit the available width, and scroll
+vertically when needed. Feedback appears briefly without taking board space.
+Drag a category by its top-center grab bar to an empty grid position, including
+on phones. On touch devices, Game and Laptop modes reorder categories instead.
+The grab bar also supports arrow keys. Drag the bottom-right handle to resize a category;
+categories can be as narrow as one-quarter of a standard column and as short
+as two grid rows. On short touch-screen landscape views, the logo and grid
+rows are more compact; scroll the options away to fit two short cards vertically.
+A phone's
 saved sizes and positions stay separate from the desktop layout and are not
 overwritten by signing in on another device. Desktop categories can also
 be resized in quarter-column steps. Resize handles support arrow keys as well.
@@ -152,6 +173,8 @@ for the front screen, expanded inside screen, and Laptop mode. Touch viewports w
 side is at least 600 CSS pixels use the expanded layout and fit multiple columns
 when space allows. Rotating a screen or opening the keyboard keeps its layout;
 folding or unfolding switches layouts without changing songs or playback.
+The board recalculates when its available space changes or the app returns
+from the background, including when a fold briefly makes the board unmeasurable.
 The live viewport determines the screen profile, even when iOS still reports
 the other screen's dimensions. Existing phone layouts remain on the compact
 screen; the expanded and Laptop layouts start with automatic placement.
@@ -171,7 +194,8 @@ server and browser profile, without accessing production data.
 
 ### Laptop mode
 
-Use **Laptop mode** in the playback controls to put songs on the upper half and
+Use **Laptop mode** beside Game mode on larger screens, or in the playback
+controls on smaller screens, to put songs on the upper half and
 Stop, Pause, Horn, Visitor horn, Score, the menu, and Scorekeeper controls below.
 This also works in Game mode. Each half scrolls independently. Forms, including
 Add Goal, Add Penalty, Score, and Settings, open on the upper half, leaving the
@@ -200,22 +224,31 @@ available viewport in half. Safari's experimental foldable APIs must be enabled
 in its feature flags for automatic detection; the app reports availability in
 Screen layout settings.
 
-### Game mode
+### Viewing modes
 
-Choose **Game mode** beside the team title to focus on playback. The playback
+Choose a viewing mode beside the team title: **Game** shows only music
+categories, **Scorekeeper** opens the score sheet and live-entry controls without
+the music board, and **G/S** combines the music categories and Scorekeeper.
+Choose **Normal** to return to the editor; closing the Scorekeeper sheet also
+returns to Normal. The playback
 controls stay at the bottom without a reserved top gap. On smaller screens,
 Pause, Horn, and Visitor horn stack to the left of the large Stop button;
 Score and mode buttons stack to its right. At widths of 600 CSS pixels or more,
-playback buttons share one row; outside Game/Laptop mode that row is beneath
-the team title. Visitor horn plays the built-in
+the larger Stop button remains centered between the other playback buttons.
+Game and Laptop mode sit separately above the action row. Outside Game/Laptop
+mode, the action row is beneath the team title. Visitor horn plays the built-in
 Default horn without changing the selected home horn. Either horn button can
 stop an active horn; Stop and Pause also control horn playback.
 Category play buttons are enlarged. Phones show compact
 category cards with Play, Auto On/Off, Reset, and Shuffle; larger screens also show song
-lists when there is room.
-The layout adapts to the screen and scrolls if there are too many categories to
-fit comfortably. Choose **Exit game** to return to the normal editor and saved
-category layout. Game mode does not request browser full screen or change saved
+lists when there is room. Each category's name fits on its green Play button,
+with a Play watermark behind it.
+Categories shrink to fit the available Game mode board; with many categories,
+their buttons can become small. The full-width grab bar at the top moves a category,
+separately from Play. In G/S, Scorekeeper spans two category slots where
+space allows, and its actions scroll independently. Its score uses V and H
+watermarks for visitor and home. In Laptop mode, Scorekeeper stays on the lower
+screen instead. These modes do not request browser full screen or change saved
 categories.
 
 ### Spotify on phones
@@ -265,6 +298,28 @@ with a visible error, while local audio remains usable.
 The repo includes a `Dockerfile` and `fly.toml` for the app `hockey-soundboard`.
 Users and boards are stored in SQLite on a persistent volume mounted at `/data`,
 so the app must run as a single machine (`--ha=false`).
+
+### Test app
+
+The separate [test app](https://hockey-soundboard-test.fly.dev/) uses
+`fly.test.toml` and its own volume. Its home-screen icon and name say **TEST**.
+Its database and shared songs are a point-in-time copy of production, not a
+live sync. Copied sessions and registration codes were removed; music
+integrations and email credentials are disabled initially. Existing copied
+accounts can sign in. Changes made in the test app do not appear in production.
+The test volume and machine can incur Fly.io charges.
+
+To deploy the current working tree to the test app:
+
+```powershell
+fly deploy -c fly.test.toml --ha=false --remote-only
+```
+
+This command includes local uncommitted changes. Once tested, commit the
+intended changes and push to `main` to deploy production through GitHub Actions;
+that deploy does not copy test database or audio changes into production.
+Refreshing the test data is a separate, destructive operation for test data and
+requires care to avoid copying active sessions or integrations.
 
 ### Via GitHub Actions (no local flyctl needed)
 
@@ -339,8 +394,8 @@ as skipped. Matching is automatic, so check the new playlist for wrong matches.
 ## Apple Music imports (metadata and links only)
 
 Apple Music public playlists can be imported from Music library, expanded from
-spreadsheet Source links, or converted to CSV. Imported entries retain artist
-names (as descriptions), lengths, and individual song links through saving,
+spreadsheet Source links, or converted to CSV. Imported entries retain
+lengths and individual song links through saving,
 editing, copying, category export, and sharing. Cards open Apple Music externally;
 category playback and autoplay skip these entries. Full soundboard playback and
 private library playlists are not supported in this stage.
@@ -410,18 +465,58 @@ with the officials and team manager, and consult the linked official documents.
 
 ## Game score sheet
 
-Open **Game Score Sheet** after **Team Roster** in the hamburger menu. The blank
-sheet includes game details, both 17-player rosters, scoring, goaltender records,
-coaches, officials, team contacts, and penalties. Entries are saved in browser
-storage and synced with the signed-in soundboard account.
+Open **Game Score Sheet** after **Team Roster** in the hamburger menu, or choose
+**Scorekeeper** mode. The on-screen sheet shows game details, both 17-player
+rosters, scoring, goaltender records, and penalties. Coaches, officials, and
+team contacts are print-only sections in the exported PDF; any previously saved
+values remain in the PDF. Entries are saved in browser storage and synced with
+the signed-in soundboard account.
 
-The left-side **Live Game Entry** panel records goals, saves, shots on goal, and
-penalties directly into the corresponding rows. Goals update the selected
-team's score and the opposing goalie's shots; saves update the selected goalie's
-saves and shots. The last quick entry can be undone. On dual-screen devices, the
+On a completely blank score sheet, **Load Home Roster** lets you select up to
+17 attending players from Team Roster. Selected goalies (position G) are added
+to the goalie rows; choose the starter if two are selected. A maximum of two
+goalies with distinct jersey numbers is allowed. Loading is undoable, and is
+blocked if the score sheet contains any entries.
+
+The **Live Game Entry** panel shows the score and the same direct Home/Visitor
+buttons as G/S mode. Goals update the scoring team's score and the opposing active
+goalie's shots; **Home Save** and **Visitor Save** each update that team's
+goalie's saves and shots. Empty-net goals do
+not add a goalie shot. Choose the current period in the panel or the G/S
+Scorekeeper card; it is saved with the game.
+
+The game clock counts down from 15:00. Start, pause, or edit the clock in either
+scorekeeper view. **Next Period** pauses it and keeps its current time;
+**Period Preset** sets 15:00 for periods 1 and 2 or 12:00 for period 3.
+Set overtime manually.
+
+**Game History** lists the current game's quick-entry saves, goals, penalties,
+and goalie swaps, with their game-clock time and actual recorded time. Edit a
+play to correct its game time or details. Moving a goalie swap recalculates
+tracked saves and shots, including shots from goals, for the appropriate goalie.
+Plays at the same game time retain recorded order; use **Earlier** or **Later**
+to change it. Existing and manually entered goalie totals remain as untracked
+statistics and cannot be reassigned automatically. If a tracked scoring or
+penalty row was edited directly on the sheet, restore its tracked values before
+editing that play in history. Saved games can be resumed from the same history.
+
+Use **Goalie Swap** in either view to choose the team and its active goalie.
+It offers goalie numbers already in the goalie rows or in that team's sheet
+roster with position G, and also accepts a new number. Each team has two goalie
+slots; a third goalie cannot be added. If first-row statistics were recorded
+before a goalie number was entered, they belong to the first goalie assigned.
+For older sheets with two numbered goalies and no active selection, choose the
+active goalie before recording a shot, save, or opposing goal. Conflicting
+numbers or invalid counts must be corrected on the sheet first. Switching
+goalies, the active period, and each goalie's statistics persist with the sheet
+and saved-game history. Undo reverses the last quick entry or goalie swap.
+
+On dual-screen devices, the
 entry panel uses the left screen segment while the full sheet stays on the right.
 The main board also includes a movable **Scorekeeper** category with the same
 buttons. Goal and penalty buttons open a complete entry form before submitting.
+Successful quick entries and Undo briefly show their effect on the category;
+save errors are shown there too.
 Use **Edit Sheet** for manual corrections and **Game History** to reopen a
 previously completed sheet. **Save Game & Start New** archives up to 50 games.
 
@@ -429,7 +524,10 @@ Use **Download PDF** to save a completed, single-page Letter-size PDF, or downlo
 the blank sheet as a template. PDF creation runs locally without uploading player
 information or requiring an external library. The PDF is a high-resolution image
 of the completed sheet, not an editable PDF form. Typed sign-offs are not digital
-signatures. On narrow screens, scroll horizontally to access the entire sheet.
+signatures. The sheet initially fits its own viewport; pinch or use its + and −
+buttons to zoom, and scroll within it to pan. Fit is the maximum zoom out. The
+sheet keeps its zoom when the available area changes; zoom out or reopen the
+sheet to fit it again.
 **Reset Score Sheet** asks for confirmation before clearing all entries and the
 saved draft in this browser. Canceling leaves the sheet unchanged.
 

@@ -6,10 +6,25 @@
     <title>Hockey Game Soundboard</title>
     <meta name="theme-color" content="#0e2d47" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="stylesheet" href="styles.css?v=99" />
+    <script>
+      if (location.hostname === 'hockey-soundboard-test.fly.dev') {
+        document.querySelector('link[rel="manifest"]').href = 'manifest.test.webmanifest';
+        document.title = 'Hockey Soundboard TEST';
+        const icon = document.createElement('link');
+        icon.rel = 'apple-touch-icon';
+        icon.href = 'test-icon-180.png';
+        document.head.append(icon);
+        const title = document.createElement('meta');
+        title.name = 'apple-mobile-web-app-title';
+        title.content = 'Soundboard TEST';
+        document.head.append(title);
+      }
+    </script>
+    <link rel="stylesheet" href="styles.css?v=116" />
   </head>
   <body>
     <div class="page-shell">
+      <div class="normal-header">
       <header class="topbar">
         <div class="brand-block">
           <img class="team-logo" src="seattle-thunderbirds-logo.svg" alt="Seattle ThunderBirds logo" />
@@ -17,7 +32,12 @@
             <p class="eyebrow">Game night audio</p>
             <h1 id="soundboardTitle" tabindex="0" title="Long press to rename soundboard">Hockey Soundboard</h1>
           </div>
-          <button id="gameModeToggle" class="top-button neutral" type="button" aria-pressed="false">Game mode</button>
+          <select id="gameModeToggle" class="top-button neutral" aria-label="Viewing mode">
+            <option value="normal">Normal</option>
+            <option value="game">Game</option>
+            <option value="scorekeeper">Scorekeeper</option>
+            <option value="combined">G/S</option>
+          </select>
         </div>
 
         <div class="top-controls">
@@ -34,6 +54,13 @@
           </div>
         </div>
       </header>
+
+      <p id="integrationNotice" class="offline-mode-note" role="alert" hidden></p>
+      </div>
+
+      <div id="status" class="status-bar" role="status" aria-live="polite">
+        Ready for the next shift.
+      </div>
 
       <div id="settingsPanel" class="settings-panel hidden" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
         <div class="settings-card">
@@ -162,21 +189,6 @@
         </div>
       </div>
 
-      <div id="status" class="status-bar" role="status" aria-live="polite">
-        Ready for the next shift.
-      </div>
-      <p id="integrationNotice" class="offline-mode-note" role="alert" hidden></p>
-
-      <section class="builtin-picker">
-        <div class="builtin-picker-header">
-          <h3>Built-in sounds</h3>
-          <button id="builtinSoundToggle" class="library-toggle" type="button" aria-label="Expand Built-in sounds" aria-controls="builtinSoundContent" aria-expanded="false" title="Expand Built-in sounds">+</button>
-        </div>
-        <div id="builtinSoundContent" class="hidden">
-          <div id="builtinSoundPicker" class="builtin-sound-picker"></div>
-        </div>
-      </section>
-
       <section id="musicLibraryDialog" class="song-editor music-library-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="musicLibraryHeading">
         <div class="song-editor-card library-panel">
         <div class="library-panel-header">
@@ -243,17 +255,13 @@
             <span>Song name override (optional)</span>
             <input id="musicNameOverride" type="text" placeholder="Use source title if blank" />
           </label>
-          <label class="source-field wide">
-            <span>Description override (optional)</span>
-            <input id="musicDescriptionOverride" type="text" placeholder="Use source details if blank" />
-          </label>
           <label class="source-field">
             <span>Start time (optional)</span>
-            <input id="musicStartTime" type="text" inputmode="numeric" placeholder="00:00" pattern="[0-9]+:[0-5]?[0-9]" />
+            <input id="musicStartTime" type="text" inputmode="decimal" placeholder="00:00" pattern="[0-9]+:[0-5]?[0-9](\.[0-9]{1,3})?" />
           </label>
           <label class="source-field">
             <span>Stop time (optional)</span>
-            <input id="musicStopTime" type="text" inputmode="numeric" placeholder="00:00" pattern="[0-9]+:[0-5]?[0-9]" />
+            <input id="musicStopTime" type="text" inputmode="decimal" placeholder="00:00" pattern="[0-9]+:[0-5]?[0-9](\.[0-9]{1,3})?" />
           </label>
         </div>
 
@@ -376,11 +384,6 @@
           </label>
 
           <label class="editor-field">
-            <span>Short description</span>
-            <input id="editSongDescription" type="text" />
-          </label>
-
-          <label class="editor-field">
             <span>Category</span>
             <select id="editSongCategory" required></select>
           </label>
@@ -393,12 +396,12 @@
           <div class="editor-grid compact">
             <label class="editor-field">
               <span>Start time (min:sec)</span>
-              <input id="editStartTime" type="text" inputmode="numeric" placeholder="00:00" pattern="[0-9]+:[0-5]?[0-9]" required />
+              <input id="editStartTime" type="text" inputmode="decimal" placeholder="00:00" pattern="[0-9]+:[0-5]?[0-9](\.[0-9]{1,3})?" required />
             </label>
 
             <label class="editor-field">
               <span>Stop time (min:sec)</span>
-              <input id="editStopTime" type="text" inputmode="numeric" placeholder="00:00" pattern="[0-9]+:[0-5]?[0-9]" required />
+              <input id="editStopTime" type="text" inputmode="decimal" placeholder="00:00" pattern="[0-9]+:[0-5]?[0-9](\.[0-9]{1,3})?" required />
             </label>
           </div>
 
@@ -497,21 +500,22 @@
         </div>
       </div>
 
-      <details class="category-visibility-picker">
-        <summary>Choose visible categories</summary>
-        <div id="categoryVisibilityPicker" class="category-visibility-options"></div>
-      </details>
-      <p id="noVisibleCategoriesMessage" class="no-visible-categories hidden" role="status">All categories are hidden. Select a category above to show it.</p>
-      <main id="board" class="board"></main>
-
-      <section class="tips-box">
-        <h3>Good vibe tips</h3>
-        <ul>
-          <li>Keep the celebrations loud and positive for your team.</li>
-          <li>Use the “Their Goal” and “Winning Too Much” cues with a lighter touch.</li>
-          <li>Short clips work best during kids games so the crowd never loses the flow.</li>
-        </ul>
-      </section>
+      <div class="board-scroll">
+        <div class="board-options">
+          <section class="builtin-picker">
+            <button id="builtinSoundToggle" class="library-toggle" type="button" aria-label="Expand Built-in sounds" aria-controls="builtinSoundContent" aria-expanded="false" title="Expand Built-in sounds">+</button>
+          </section>
+          <details class="category-visibility-picker">
+            <summary>Choose visible categories</summary>
+            <div id="categoryVisibilityPicker" class="category-visibility-options"></div>
+          </details>
+          <div id="builtinSoundContent" class="hidden" role="region" aria-label="Built-in sounds">
+            <div id="builtinSoundPicker" class="builtin-sound-picker"></div>
+          </div>
+        </div>
+        <p id="noVisibleCategoriesMessage" class="no-visible-categories hidden" role="status">All categories are hidden. Select a category above to show it.</p>
+        <main id="board" class="board"></main>
+      </div>
     </div>
 
     <div id="authOverlay" class="auth-overlay hidden">
@@ -619,13 +623,33 @@
       </div>
     </div>
     <div id="localSongManagement" class="song-editor local-song-management hidden" role="dialog" aria-modal="true" aria-labelledby="localSongManagementHeading">
-      <div class="song-editor-card local-song-management-card">
+      <div class="local-song-management-card">
         <div class="settings-dialog-header">
           <h2 id="localSongManagementHeading">Local Song Management</h2>
           <button id="localSongManagementClose" class="source-button ghost" type="button">Close</button>
         </div>
-        <p class="spreadsheet-note">Renaming a library song updates its name in all playlists. Other template edits do not alter existing personal boards.</p>
         <p id="localSongManagementStatus" class="local-song-status" role="status" aria-live="polite"></p>
+        <div class="local-song-player" aria-label="Song preview">
+          <strong id="localSongPlayerTitle">Select a song to preview</strong>
+          <div class="local-song-player-controls">
+            <button id="localSongPlay" class="source-button" type="button" disabled>Play</button>
+            <label class="local-song-seek-label">
+              <span class="score-sheet-sr-only">Preview position</span>
+              <input id="localSongSeek" type="range" min="0" max="0" step="0.001" value="0" disabled />
+            </label>
+            <output id="localSongPosition">00:00 / --:--</output>
+            <label>Go to <input id="localSongSeekTime" type="text" inputmode="decimal" placeholder="00:00.000" aria-label="Preview position in minutes and seconds" /></label>
+            <button id="localSongSeekGo" class="source-button secondary" type="button" disabled>Go</button>
+            <button id="localSongSeekBack" class="source-button secondary" type="button" disabled aria-label="Back one tenth of a second">-0.1s</button>
+            <button id="localSongSeekForward" class="source-button secondary" type="button" disabled aria-label="Forward one tenth of a second">+0.1s</button>
+          </div>
+          <audio id="localSongAudio" preload="metadata"></audio>
+        </div>
+        <div class="local-song-tabs" role="tablist" aria-label="Local song management">
+          <button id="localSongsTab" class="source-button" type="button" role="tab" aria-selected="true" aria-controls="localSongsPanel">All songs</button>
+          <button id="localCategoriesTab" class="source-button secondary" type="button" role="tab" aria-selected="false" aria-controls="localCategoriesPanel">Category templates</button>
+        </div>
+        <div id="localSongsPanel" role="tabpanel" aria-labelledby="localSongsTab">
         <div class="local-song-columns">
           <section class="local-song-library" aria-labelledby="localSongLibraryHeading">
             <h3 id="localSongLibraryHeading">All songs</h3>
@@ -643,23 +667,29 @@
               <input id="localSongFiles" type="file" accept="audio/*,.mp3,.m4a,.m4b,.aac,.wav,.wave,.ogg,.oga,.opus,.webm,.flac,.aif,.aiff,.aifc,.amr,.3gp" multiple />
             </div>
             <p id="localSongCount" class="spreadsheet-note"></p>
-            <div class="local-song-table-wrap">
-              <table class="local-song-table">
-                <thead><tr><th>Name</th><th>Description</th><th>Category</th><th>Start</th><th>Stop</th><th>Actions</th></tr></thead>
-                <tbody id="localSongLibraryRows"></tbody>
-              </table>
-            </div>
+            <div id="localSongLibraryRows" class="local-song-list"></div>
           </section>
-          <section class="local-song-categories" aria-labelledby="localSongCategoriesHeading">
+          <section id="localSongDetails" class="local-song-details" aria-label="Selected song details">
+            <button id="localSongBack" class="source-button secondary" type="button">Back to songs</button>
+            <div id="localSongDetailContent"></div>
+          </section>
+        </div>
+        </div>
+        <section id="localCategoriesPanel" class="local-song-categories hidden" role="tabpanel" aria-labelledby="localCategoriesTab">
             <h3 id="localSongCategoriesHeading">Category templates</h3>
+            <div class="local-song-create">
+              <label>My category <select id="localSongUpdateTarget"></select></label>
+              <label>Template <select id="localSongUpdateTemplate"></select></label>
+              <button id="localSongUpdateFromTemplate" class="source-button" type="button">Update from selected template</button>
+            </div>
+            <p class="spreadsheet-note">Adds missing songs to your category without changing its existing songs or timings.</p>
             <div id="localSongCreateCategory" class="local-song-create hidden">
               <label for="localSongCategoryName">New category</label>
               <input id="localSongCategoryName" type="text" maxlength="100" />
               <button id="localSongCategoryCreate" class="source-button" type="button">Add category</button>
             </div>
             <div id="localSongCategoryList"></div>
-          </section>
-        </div>
+        </section>
       </div>
     </div>
     <div id="gameRulesDialog" class="song-editor game-rules-editor hidden" role="dialog" aria-modal="true" aria-labelledby="gameRulesHeading">
@@ -795,14 +825,14 @@
     <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@5.25.0/lib/msal-browser.min.js"></script>
     <script src="integration-controls.js?v=4"></script>
     <script src="onedrive.js?v=2"></script>
-    <script src="apple-music.js?v=4"></script>
+    <script src="apple-music.js?v=5"></script>
     <script src="song-picker.js?v=2"></script>
-    <script src="laptop-layout.js?v=4"></script>
-    <script src="auth.js?v=50"></script>
-    <script src="roster.js?v=11"></script>
-    <script src="score-sheet.js?v=4"></script>
+    <script src="laptop-layout.js?v=5"></script>
+    <script src="auth.js?v=61"></script>
+    <script src="roster.js?v=12"></script>
+    <script src="score-sheet.js?v=10"></script>
     <script src="game-rules.js?v=1"></script>
     <script src="playlist-converter.js?v=1"></script>
-    <script src="local-song-management.js?v=3"></script>
+    <script src="local-song-management.js?v=6"></script>
   </body>
 </html>

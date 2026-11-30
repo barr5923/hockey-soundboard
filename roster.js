@@ -2,17 +2,28 @@
   const ROSTER_KEY = 'hockey-soundboard-roster-v1';
   const POSITIONS = ['F', 'C', 'LW', 'RW', 'D', 'G', 'P'];
 
+  function readRoster() {
+    const data = JSON.parse(localStorage.getItem(ROSTER_KEY) || '{}');
+    if (!data || typeof data !== 'object' || Array.isArray(data)
+      || (data.players !== undefined && !Array.isArray(data.players))) {
+      throw new Error('The saved team roster is invalid.');
+    }
+    return {
+      link: typeof data.link === 'string' ? data.link : '',
+      players: data.players || []
+    };
+  }
+
   function loadRoster() {
     try {
-      const data = JSON.parse(localStorage.getItem(ROSTER_KEY) || '{}');
-      return {
-        link: typeof data.link === 'string' ? data.link : '',
-        players: Array.isArray(data.players) ? data.players : []
-      };
+      return readRoster();
     } catch (error) {
+      console.error('Could not load the team roster.', error);
       return { link: '', players: [] };
     }
   }
+
+  window.SoundboardRoster = { getPlayers: () => readRoster().players };
 
   function saveRoster(roster) {
     localStorage.setItem(ROSTER_KEY, JSON.stringify(roster));

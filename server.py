@@ -81,7 +81,7 @@ GRAPH_SCOPES = ['https://graph.microsoft.com/Mail.Send']
 MAX_SHARED_TRACKS = 500
 IMPORTED_PLAYLIST_PREFIX = 'imported-csv-20261102-'
 MANAGED_CATEGORY_MIGRATION_KEY = 'managed_local_categories_initialized'
-SHARED_TEXT_FIELDS = {'name': 160, 'description': 300, 'mood': 40}
+SHARED_TEXT_FIELDS = {'name': 160, 'mood': 40}
 SHARED_URL_FIELDS = ('spotifyUrl', 'youtubeUrl', 'youtubeEmbedUrl', 'appleMusicUrl', 'audioUrl')
 
 
@@ -102,8 +102,9 @@ def sanitize_shared_track(track):
     clean['audioDataUrl'] = audio if isinstance(audio, str) and audio.lower().startswith('data:audio/') else ''
     for field in ('startTime', 'stopTime', 'durationSeconds'):
         try:
-            clean[field] = max(0, int(track.get(field) or 0))
-        except (TypeError, ValueError):
+            number = float(track.get(field) or 0)
+            clean[field] = max(0, number) if math.isfinite(number) else 0
+        except (TypeError, ValueError, OverflowError):
             clean[field] = 0
     clean['repeatable'] = track.get('repeatable') is True
     version = track.get('sharedAudioNameVersion')
@@ -131,6 +132,54 @@ DEFAULT_BOARD_KEYS = (
     'hockey-soundboard-category-settings-v1',
     'hockey-soundboard-hidden-categories-v1',
 )
+DESCRIPTION_REMOVAL_KEY = 'song_descriptions_removed_v1'
+
+
+def remove_track_descriptions(tracks):
+    if not isinstance(tracks, list) or any(not isinstance(track, dict) for track in tracks):
+        raise ValueError('Invalid saved playlist tracks during description removal.')
+    changed = False
+    for track in tracks:
+        if 'description' in track:
+            del track['description']
+            changed = True
+    return changed
+
+
+def remove_playlist_descriptions(value):
+    playlists = json.loads(value)
+    if not isinstance(playlists, dict):
+        raise ValueError('Invalid saved playlists during description removal.')
+    changed = False
+    for tracks in playlists.values():
+        if tracks is not None:
+            changed = remove_track_descriptions(tracks) or changed
+    return json.dumps(playlists, ensure_ascii=False) if changed else value
+
+
+def remove_saved_descriptions(conn):
+    conn.execute("UPDATE shared_audio SET description = '' WHERE description <> ''")
+    for row in conn.execute('SELECT id, tracks, updated FROM shared_categories').fetchall():
+        tracks = json.loads(row['tracks'])
+        if remove_track_descriptions(tracks):
+            updated = max(time.time(), row['updated'] + 0.000001)
+            conn.execute('UPDATE shared_categories SET tracks = ?, updated = ? WHERE id = ?',
+                         (json.dumps(tracks, ensure_ascii=False), updated, row['id']))
+    for row in conn.execute('SELECT user_id, value FROM user_data WHERE key = ?', (DEFAULT_BOARD_PLAYLISTS_KEY,)).fetchall():
+        value = remove_playlist_descriptions(row['value'])
+        if value != row['value']:
+            conn.execute('UPDATE user_data SET value = ? WHERE user_id = ? AND key = ?',
+                         (value, row['user_id'], DEFAULT_BOARD_PLAYLISTS_KEY))
+    row = conn.execute('SELECT value FROM app_config WHERE key = ?', (DEFAULT_BOARD_CONFIG_KEY,)).fetchone()
+    if row:
+        board = json.loads(row['value'])
+        if not isinstance(board, dict) or not isinstance(board.get('data'), dict):
+            raise ValueError('Invalid default board during description removal.')
+        value = board['data'].get(DEFAULT_BOARD_PLAYLISTS_KEY)
+        if value is not None:
+            board['data'][DEFAULT_BOARD_PLAYLISTS_KEY] = remove_playlist_descriptions(value)
+            conn.execute('UPDATE app_config SET value = ? WHERE key = ?',
+                         (json.dumps(board, ensure_ascii=False), DEFAULT_BOARD_CONFIG_KEY))
 
 
 def read_registration_code_config(conn):
@@ -409,6 +458,9 @@ def init_db():
                 (len(IMPORTED_PLAYLIST_PREFIX), IMPORTED_PLAYLIST_PREFIX)
             )
             conn.execute('INSERT INTO app_config (key, value) VALUES (?, ?)', (MANAGED_CATEGORY_MIGRATION_KEY, '1'))
+        if not conn.execute('SELECT 1 FROM app_config WHERE key = ?', (DESCRIPTION_REMOVAL_KEY,)).fetchone():
+            remove_saved_descriptions(conn)
+            conn.execute('INSERT INTO app_config (key, value) VALUES (?, ?)', (DESCRIPTION_REMOVAL_KEY, '1'))
 
 
 def hash_password(password, salt):
@@ -746,7 +798,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         with db_lock, get_db() as conn:
             rows = conn.execute(
-                'SELECT a.id, a.file_name, a.name, a.description, v.version FROM shared_audio a '
+                'SELECT a.id, a.file_name, a.name, v.version FROM shared_audio a '
                 'LEFT JOIN shared_audio_name_versions v ON v.audio_id = a.id ORDER BY a.name COLLATE NOCASE, a.id'
             ).fetchall()
             categories = conn.execute(
@@ -769,7 +821,7 @@ class Handler(SimpleHTTPRequestHandler):
             if not available:
                 self.log_error('Shared audio file is missing or invalid for %s', row['id'])
             songs.append({
-                'id': row['id'], 'name': row['name'], 'description': row['description'], 'nameVersion': row['version'] or 0,
+                'id': row['id'], 'name': row['name'], 'nameVersion': row['version'] or 0,
                 'audioUrl': '/api/shared-audio/' + row['id'],
                 'durationSeconds': duration, 'available': available
             })
@@ -785,26 +837,22 @@ class Handler(SimpleHTTPRequestHandler):
         body = self.read_json()
         track_id = body.get('id') if body else None
         name = body.get('name') if body else None
-        description = body.get('description') if body else None
         old_name = body.get('previousName') if body else None
-        old_description = body.get('previousDescription') if body else None
         if (not isinstance(track_id, str) or not re.fullmatch(r'[a-f0-9]{32}', track_id)
                 or not isinstance(name, str) or not name.strip() or len(name.strip()) > 160
-                or not isinstance(description, str) or len(description.strip()) > 300
-                or not isinstance(old_name, str) or not isinstance(old_description, str)):
+                or not isinstance(old_name, str)):
             self.send_json(400, {'error': 'Invalid song details.'})
             return
         try:
             with db_lock, get_db() as conn:
-                existing = conn.execute('SELECT name, description FROM shared_audio WHERE id = ?', (track_id,)).fetchone()
+                existing = conn.execute('SELECT name FROM shared_audio WHERE id = ?', (track_id,)).fetchone()
                 if not existing:
                     self.send_json(404, {'error': 'That shared song no longer exists.'})
                     return
-                if existing['name'] != old_name or existing['description'] != old_description:
+                if existing['name'] != old_name:
                     self.send_json(409, {'error': 'The song changed elsewhere. Reload before editing it.'})
                     return
-                conn.execute('UPDATE shared_audio SET name = ?, description = ? WHERE id = ?',
-                             (name.strip(), description.strip(), track_id))
+                conn.execute('UPDATE shared_audio SET name = ? WHERE id = ?', (name.strip(), track_id))
                 updated_categories = []
                 if name.strip() != existing['name']:
                     conn.execute(
@@ -822,7 +870,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.log_error('Could not rename shared audio %s: %s', track_id, error)
             self.send_json(500, {'error': 'Could not update all playlists; the song was not changed. Contact an administrator.'})
             return
-        self.send_json(200, {'ok': True, 'name': name.strip(), 'description': description.strip(),
+        self.send_json(200, {'ok': True, 'name': name.strip(),
                              'nameVersion': version, 'updatedCategories': updated_categories})
 
     def api_delete_local_song(self):
@@ -927,13 +975,13 @@ class Handler(SimpleHTTPRequestHandler):
             if not isinstance(track, dict):
                 self.send_json(400, {'error': 'Invalid song in category.'})
                 return
-            name, description = track.get('name'), track.get('description', '')
+            name = track.get('name')
             audio_url = track.get('audioUrl')
             start, stop, duration = (track.get(key, 0) for key in ('startTime', 'stopTime', 'durationSeconds'))
             if (not isinstance(name, str) or not name.strip() or len(name.strip()) > 160
-                    or not isinstance(description, str) or len(description.strip()) > 300
                     or not isinstance(audio_url, str) or not re.fullmatch(r'/api/shared-audio/[a-f0-9]{32}', audio_url)
-                    or any(not isinstance(value, int) or isinstance(value, bool) or value < 0
+                    or any(not isinstance(value, (int, float)) or isinstance(value, bool)
+                           or value < 0 or value > 9007199254740 or not math.isfinite(value)
                            for value in (start, stop, duration))
                     or (stop and stop <= start)):
                 self.send_json(400, {'error': 'Invalid song details or start/stop times.'})
@@ -1730,8 +1778,10 @@ class Handler(SimpleHTTPRequestHandler):
                     if value is None:
                         conn.execute('DELETE FROM user_data WHERE user_id = ? AND key = ?', (user['id'], key))
                     else:
-                        if key == DEFAULT_BOARD_PLAYLISTS_KEY and any(url.rsplit('/', 1)[-1] in value for url in renames):
-                            value = rename_playlist_data(value, renames)
+                        if key == DEFAULT_BOARD_PLAYLISTS_KEY:
+                            value = remove_playlist_descriptions(value)
+                            if any(url.rsplit('/', 1)[-1] in value for url in renames):
+                                value = rename_playlist_data(value, renames)
                         conn.execute('INSERT INTO user_data (user_id, key, value) VALUES (?, ?, ?) '
                                      'ON CONFLICT(user_id, key) DO UPDATE SET value = excluded.value',
                                      (user['id'], key, value))

@@ -74,7 +74,6 @@ async function fetchAppleMusicPlaylistTracks(playlist) {
       tracks.push({
         name: attributes.name,
         artist: attributes.artistName,
-        description: attributes.artistName,
         durationSeconds: Number.isFinite(Number(attributes.durationInMillis)) && Number(attributes.durationInMillis) > 0
           ? Math.ceil(Number(attributes.durationInMillis) / 1000) : 0,
         sourceUrl: songUrl?.type === 'song' ? songUrl.url

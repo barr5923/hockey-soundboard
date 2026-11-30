@@ -13,7 +13,6 @@ let mobileScreenMetrics;
 const SPREADSHEET_COLUMNS = [
   'Category',
   'Song Name',
-  'Description',
   'Mood',
   'Start Time (MM:SS)',
   'Stop Time (MM:SS)',
@@ -88,7 +87,6 @@ const builtInSoundTracks = [
   ['WooHoo', 'WooHoo.mp3', 'Reactions']
 ].map(([name, fileName, builtInGroup]) => ({
   name,
-  description: 'Built-in sound',
   builtInGroup,
   mood: 'custom',
   startTime: 0,
@@ -102,34 +100,34 @@ const builtInSoundTracks = [
 const defaultPlaylists = {
   'built-in-sounds': builtInSoundTracks,
   'our-goal': [
-    { name: 'Big Cheer', description: 'Clean celebration burst', mood: 'celebration', startTime: 0, stopTime: 0, played: false },
-    { name: 'Goal Party', description: 'Fast, happy, and upbeat', mood: 'celebration', startTime: 0, stopTime: 0, played: false },
-    { name: 'Crowd Jump', description: 'A little extra energy', mood: 'celebration', startTime: 0, stopTime: 0, played: false }
+    { name: 'Big Cheer', mood: 'celebration', startTime: 0, stopTime: 0, played: false },
+    { name: 'Goal Party', mood: 'celebration', startTime: 0, stopTime: 0, played: false },
+    { name: 'Crowd Jump', mood: 'celebration', startTime: 0, stopTime: 0, played: false }
   ],
   'their-goal': [
-    { name: 'Quick Shock', description: 'Short and light', mood: 'concern', startTime: 0, stopTime: 0, played: false },
-    { name: 'Breathe Moment', description: 'Keeps the energy steady', mood: 'concern', startTime: 0, stopTime: 0, played: false },
-    { name: 'Reset Jam', description: 'Good for regrouping', mood: 'concern', startTime: 0, stopTime: 0, played: false }
+    { name: 'Quick Shock', mood: 'concern', startTime: 0, stopTime: 0, played: false },
+    { name: 'Breathe Moment', mood: 'concern', startTime: 0, stopTime: 0, played: false },
+    { name: 'Reset Jam', mood: 'concern', startTime: 0, stopTime: 0, played: false }
   ],
   'clock-stops': [
-    { name: 'Timeout Tone', description: 'Short and sharp', mood: 'neutral', startTime: 0, stopTime: 0, played: false },
-    { name: 'Refocus', description: 'Low-key break cue', mood: 'neutral', startTime: 0, stopTime: 0, played: false },
-    { name: 'Ice Break', description: 'A quick reset sound', mood: 'neutral', startTime: 0, stopTime: 0, played: false }
+    { name: 'Timeout Tone', mood: 'neutral', startTime: 0, stopTime: 0, played: false },
+    { name: 'Refocus', mood: 'neutral', startTime: 0, stopTime: 0, played: false },
+    { name: 'Ice Break', mood: 'neutral', startTime: 0, stopTime: 0, played: false }
   ],
   'power-play': [
-    { name: 'Momentum Rise', description: 'High-energy build', mood: 'upbeat', startTime: 0, stopTime: 0, played: false },
-    { name: 'Puck Chase', description: 'Fast and exciting', mood: 'upbeat', startTime: 0, stopTime: 0, played: false },
-    { name: 'Pressure Shift', description: 'A little louder', mood: 'upbeat', startTime: 0, stopTime: 0, played: false }
+    { name: 'Momentum Rise', mood: 'upbeat', startTime: 0, stopTime: 0, played: false },
+    { name: 'Puck Chase', mood: 'upbeat', startTime: 0, stopTime: 0, played: false },
+    { name: 'Pressure Shift', mood: 'upbeat', startTime: 0, stopTime: 0, played: false }
   ],
   'penalty-kill': [
-    { name: 'Defense Horn', description: 'Focused and steady', mood: 'defensive', startTime: 0, stopTime: 0, played: false },
-    { name: 'Hold the Line', description: 'Solid and calm', mood: 'defensive', startTime: 0, stopTime: 0, played: false },
-    { name: 'Breathe & Clutch', description: 'Tighter, more serious', mood: 'defensive', startTime: 0, stopTime: 0, played: false }
+    { name: 'Defense Horn', mood: 'defensive', startTime: 0, stopTime: 0, played: false },
+    { name: 'Hold the Line', mood: 'defensive', startTime: 0, stopTime: 0, played: false },
+    { name: 'Breathe & Clutch', mood: 'defensive', startTime: 0, stopTime: 0, played: false }
   ],
   'winning-too-much': [
-    { name: 'Nice and Loud', description: 'Celebration without overdoing it', mood: 'playful', startTime: 0, stopTime: 0, played: false },
-    { name: 'Smile Cue', description: 'Warm and friendly energy', mood: 'playful', startTime: 0, stopTime: 0, played: false },
-    { name: 'Gentle Victory', description: 'Low-key but happy', mood: 'playful', startTime: 0, stopTime: 0, played: false }
+    { name: 'Nice and Loud', mood: 'playful', startTime: 0, stopTime: 0, played: false },
+    { name: 'Smile Cue', mood: 'playful', startTime: 0, stopTime: 0, played: false },
+    { name: 'Gentle Victory', mood: 'playful', startTime: 0, stopTime: 0, played: false }
   ]
 };
 
@@ -150,6 +148,7 @@ let youtubeApiRequested = false;
 let youtubeApiReady = false;
 const state = {
   gameMode: false,
+  gameModeVariant: 'combined',
   get laptopMode() {
     return window.SoundboardLaptopLayout.active;
   },
@@ -256,7 +255,6 @@ const onlineMusicSource = document.getElementById('onlineMusicSource');
 const localMp3Source = document.getElementById('localMp3Source');
 const musicUrlInput = document.getElementById('musicUrl');
 const musicNameOverrideInput = document.getElementById('musicNameOverride');
-const musicDescriptionOverrideInput = document.getElementById('musicDescriptionOverride');
 const musicStartTimeInput = document.getElementById('musicStartTime');
 const musicStopTimeInput = document.getElementById('musicStopTime');
 const addMusicButton = document.getElementById('addMusic');
@@ -319,7 +317,6 @@ const musicCategorySelect = document.getElementById('musicCategorySelect');
 const mp3CategorySelect = document.getElementById('mp3CategorySelect');
 const songEditor = document.getElementById('songEditor');
 const editSongNameInput = document.getElementById('editSongName');
-const editSongDescriptionInput = document.getElementById('editSongDescription');
 const editSongCategorySelect = document.getElementById('editSongCategory');
 const copySongCategorySelect = document.getElementById('copySongCategory');
 const copySongButton = document.getElementById('copySong');
@@ -451,6 +448,26 @@ function loadPlaylists() {
       return base;
     }
     const parsed = JSON.parse(saved);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      let removed = false;
+      Object.values(parsed).forEach((tracks) => {
+        if (!Array.isArray(tracks)) return;
+        tracks.forEach((track) => {
+          if (track && typeof track === 'object' && Object.hasOwn(track, 'description')) {
+            delete track.description;
+            removed = true;
+          }
+        });
+      });
+      if (removed) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        } catch (error) {
+          console.error('Could not remove saved song descriptions from this device.', error);
+          document.getElementById('status').textContent = 'Could not remove old song descriptions from this device. Check browser storage.';
+        }
+      }
+    }
     const merged = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : base;
     if (!merged['built-in-sounds']) {
       merged['built-in-sounds'] = base['built-in-sounds'];
@@ -458,7 +475,6 @@ function loadPlaylists() {
     Object.keys(merged).forEach((key) => {
       merged[key] = (merged[key] || []).map((track, index) => ({
         name: track.name || 'Untitled',
-        description: track.description || 'Custom cue',
         mood: track.mood && track.mood !== 'foghorn' ? track.mood : 'custom',
         startTime: Number(track.startTime) || 0,
         stopTime: Number(track.stopTime) || 0,
@@ -667,7 +683,7 @@ function loadCategorySizes(key = CATEGORY_SIZES_KEY) {
     }
     return Object.fromEntries(Object.entries(saved).filter(([, size]) => size && typeof size === 'object').map(([key, size]) => [key, {
       w: Math.max(1 / CATEGORY_WIDTH_UNITS, Math.min(2, Math.round((Number(size.w) || 1) * CATEGORY_WIDTH_UNITS) / CATEGORY_WIDTH_UNITS)),
-      h: Math.max(3, Math.min(10, Math.round(Number(size.h)) || 4)),
+      h: Math.max(2, Math.min(10, Math.round(Number(size.h)) || 4)),
       col: Number.isFinite(size.col) && size.col >= 0 ? Math.round(size.col * CATEGORY_WIDTH_UNITS) / CATEGORY_WIDTH_UNITS : undefined,
       row: Number.isInteger(size.row) && size.row >= 0 ? size.row : undefined,
       order: Number.isInteger(size.order) && size.order >= 0 ? size.order : undefined
@@ -1692,10 +1708,8 @@ async function fetchSpotifyTrackDetails(trackId) {
   }
 
   const data = await response.json();
-  const artistNames = (data.artists || []).map((artist) => artist.name).join(', ');
   return {
     title: data.name || 'Spotify track',
-    description: artistNames || 'Spotify import',
     url: data.external_urls?.spotify || '',
     durationSeconds: Math.ceil((Number(data.duration_ms) || 0) / 1000)
   };
@@ -1754,7 +1768,6 @@ async function fetchSpotifyPlaylistTracks(playlistId, limit = 100) {
       .filter((track) => track && track.type !== 'episode')
       .map((track) => ({
         name: track.name || 'Spotify track',
-        description: (track.artists || []).map((artist) => artist.name).join(', ') || 'Spotify import',
         artist: (track.artists || []).map((artist) => artist.name).join(', '),
         sourceUrl: track.external_urls?.spotify || '',
         durationSeconds: Math.ceil((Number(track.duration_ms) || 0) / 1000)
@@ -1807,7 +1820,6 @@ async function importAppleMusicPlaylist(playlist) {
     const previousTracks = state.playlists[categoryKey];
     state.playlists[categoryKey] = [...(previousTracks || []), ...tracks.map((track) => ({
       name: overrides.name || track.name,
-      description: overrides.description || track.description,
       mood: 'custom',
       startTime: overrides.startTime,
       stopTime: overrides.stopTime ?? track.durationSeconds,
@@ -1870,7 +1882,6 @@ async function importSpotifySelection() {
       playlistTracks.forEach((track) => {
         state.playlists[categoryKey].push({
           name: overrides.name || track.name,
-          description: overrides.description || track.description,
           mood: 'custom',
           startTime: overrides.startTime,
           stopTime: overrides.stopTime ?? (track.durationSeconds || getDefaultStopTime()),
@@ -1895,7 +1906,6 @@ async function importSpotifySelection() {
       ensureImportCategory(categoryKey);
       state.playlists[categoryKey].push({
         name: overrides.name || trackInfo.title,
-        description: overrides.description || trackInfo.description,
         mood: 'custom',
         startTime: overrides.startTime,
         stopTime: overrides.stopTime ?? (trackInfo.durationSeconds || getDefaultStopTime()),
@@ -1947,7 +1957,7 @@ function parseSpreadsheetTime(value, label, rowNumber) {
     if (!Number.isFinite(value) || value < 0) {
       throw new Error(`${label} on row ${rowNumber} must be a non-negative time.`);
     }
-    return Math.round(value > 0 && value < 1 ? value * 86400 : value);
+    return Math.round((value > 0 && value < 1 ? value * 86400 : value) * 1000) / 1000;
   }
 
   const text = String(value).trim();
@@ -1963,7 +1973,7 @@ function parseSpreadsheetTime(value, label, rowNumber) {
 
   const seconds = Number(text);
   if (Number.isFinite(seconds) && seconds >= 0) {
-    return Math.round(seconds);
+    return seconds;
   }
   throw new Error(`${label} on row ${rowNumber} must be MM:SS or seconds.`);
 }
@@ -2019,7 +2029,6 @@ async function importSpreadsheetFile(file, localAudioFiles = []) {
     const categoryName = String(getCell(row, 'Category', 'Category Name') ?? '').trim();
     const categoryKey = categoryName ? slugifyCategoryName(categoryName) : 'uncategorized';
     const name = String(getCell(row, 'Song Name', 'Name', 'Title') ?? '').trim();
-    const description = String(getCell(row, 'Description') ?? '').trim();
     const mood = String(getCell(row, 'Mood') || 'custom').trim().toLowerCase();
     const startTime = parseSpreadsheetTime(getCell(row, 'Start Time (MM:SS)', 'Start Time', 'Start'), 'Start Time', rowNumber) ?? 0;
     const stopTime = parseSpreadsheetTime(getCell(row, 'Stop Time (MM:SS)', 'Stop Time', 'Stop'), 'Stop Time', rowNumber);
@@ -2077,7 +2086,6 @@ async function importSpreadsheetFile(file, localAudioFiles = []) {
       const defaultStopTime = trackDuration > startTime ? trackDuration : 0;
       return {
         name: name || source.name || 'Untitled',
-        description: description || source.description || 'Custom cue',
         mood,
         startTime,
         stopTime: stopTime ?? defaultStopTime,
@@ -2103,7 +2111,6 @@ async function importSpreadsheetFile(file, localAudioFiles = []) {
         }
         tracks.forEach((track) => addTrack(categoryKey, makeTrack({
           name: track.name,
-          description: track.description,
           durationSeconds: track.durationSeconds,
           spotifyUrl: track.sourceUrl || ''
         })));
@@ -2131,7 +2138,6 @@ async function importSpreadsheetFile(file, localAudioFiles = []) {
         }
         tracks.forEach((track) => addTrack(categoryKey, makeTrack({
           name: track.name,
-          description: track.description,
           durationSeconds: track.durationSeconds,
           youtubeUrl: track.youtubeUrl,
           youtubeEmbedUrl: track.youtubeEmbedUrl
@@ -2144,7 +2150,6 @@ async function importSpreadsheetFile(file, localAudioFiles = []) {
         const videoId = youtubeEmbedUrl.match(/\/embed\/([^?]+)/)?.[1] || '';
         addTrack(categoryKey, makeTrack({
           name: `YouTube video ${videoId}`,
-          description: 'YouTube video',
           youtubeUrl,
           youtubeEmbedUrl
         }));
@@ -2153,7 +2158,7 @@ async function importSpreadsheetFile(file, localAudioFiles = []) {
       addTrack(categoryKey, makeTrack({ audioDataUrl }));
     } else if (localAudioFile) {
       const localName = localAudioFile.name.replace(/\.[^.]+$/, '').trim() || 'Local audio';
-      const track = makeTrack({ name: localName, description: 'Local audio' });
+      const track = makeTrack({ name: localName });
       Object.defineProperty(track, 'pendingAudioFile', { value: localAudioFile, configurable: true });
       addTrack(categoryKey, track);
     } else {
@@ -2230,10 +2235,10 @@ async function downloadSpreadsheetExample() {
     const workbook = XLSX.utils.book_new();
     const tracksSheet = XLSX.utils.aoa_to_sheet([
       SPREADSHEET_COLUMNS,
-      ['Example Category', 'Example Song', 'Replace with a short description', 'custom', '00:00', '00:30', '']
+      ['Example Category', 'Example Song', 'custom', '00:00', '00:30', '']
     ]);
     tracksSheet['!cols'] = [
-      { wch: 20 }, { wch: 24 }, { wch: 34 }, { wch: 14 }, { wch: 20 },
+      { wch: 20 }, { wch: 24 }, { wch: 14 }, { wch: 20 },
       { wch: 20 }, { wch: 48 }
     ];
     const instructionsSheet = XLSX.utils.aoa_to_sheet([
@@ -2256,7 +2261,7 @@ async function downloadSpreadsheetExample() {
   }
 }
 
-const SHARE_FIELDS = ['name', 'description', 'mood', 'startTime', 'stopTime', 'durationSeconds', 'spotifyUrl', 'youtubeUrl', 'youtubeEmbedUrl', 'appleMusicUrl', 'audioDataUrl', 'audioUrl', 'repeatable', 'sharedAudioNameVersion'];
+const SHARE_FIELDS = ['name', 'mood', 'startTime', 'stopTime', 'durationSeconds', 'spotifyUrl', 'youtubeUrl', 'youtubeEmbedUrl', 'appleMusicUrl', 'audioDataUrl', 'audioUrl', 'repeatable', 'sharedAudioNameVersion'];
 
 function sharableCategoryKeys() {
   return Object.keys(state.playlists).filter((key) => key !== 'built-in-sounds' && isCategoryIntegrationVisible(key));
@@ -2406,7 +2411,6 @@ async function addSharedCategory(category, button, asPrivate = false) {
     }
     state.playlists[key] = detail.tracks.map((track) => ({
       name: track.name || 'Untitled',
-      description: track.description || 'Shared cue',
       mood: track.mood || 'custom',
       startTime: Number(track.startTime) || 0,
       stopTime: Number(track.stopTime) || 0,
@@ -2495,11 +2499,11 @@ function addSelectedSharedPlaylistSong() {
 function buildExportRows(key, useSeconds) {
   const category = formatCategoryTitle(key);
   const time = (value) => {
-    const seconds = Math.max(0, Math.floor(Number(value) || 0));
+    const seconds = Math.max(0, Number(value) || 0);
     if (!seconds) {
       return '';
     }
-    return useSeconds ? seconds : formatTimecode(seconds);
+    return useSeconds && seconds >= 1 ? seconds : formatTimecode(seconds);
   };
   let skipped = 0;
   const rows = [];
@@ -2510,7 +2514,7 @@ function buildExportRows(key, useSeconds) {
       skipped += 1;
       return;
     }
-    rows.push([category, track.name, track.description, track.mood, time(track.startTime), time(track.stopTime), source]);
+    rows.push([category, track.name, track.mood, time(track.startTime), time(track.stopTime), source]);
   });
   return { rows, skipped };
 }
@@ -2551,7 +2555,7 @@ async function exportCategoryExcel() {
     const XLSX = await loadSpreadsheetLibrary();
     const { rows, skipped } = buildExportRows(key, false);
     const sheet = XLSX.utils.aoa_to_sheet([SPREADSHEET_COLUMNS, ...rows]);
-    sheet['!cols'] = [{ wch: 20 }, { wch: 24 }, { wch: 34 }, { wch: 14 }, { wch: 20 }, { wch: 20 }, { wch: 48 }];
+    sheet['!cols'] = [{ wch: 20 }, { wch: 24 }, { wch: 14 }, { wch: 20 }, { wch: 20 }, { wch: 48 }];
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, 'Tracks');
     XLSX.writeFile(workbook, `${key}.xlsx`);
@@ -2768,11 +2772,12 @@ function closeSettingsPanel() {
   }
 }
 
-function toggleGameMode() {
-  state.gameMode = !state.gameMode;
+function setViewingMode(mode) {
+  state.gameMode = mode === 'game' || mode === 'combined';
+  state.gameModeVariant = mode === 'game' ? 'game' : 'combined';
   document.body.classList.toggle('game-mode', state.gameMode);
-  gameModeToggleButton.setAttribute('aria-pressed', String(state.gameMode));
-  gameModeToggleButton.textContent = state.gameMode ? 'Exit game' : 'Game mode';
+  document.body.classList.toggle('scorekeeper-mode', mode === 'scorekeeper');
+  gameModeToggleButton.value = mode;
   const controls = document.querySelector('.top-controls');
   const stopButton = document.getElementById('stopPlayback');
   if (state.gameMode) {
@@ -2782,7 +2787,8 @@ function toggleGameMode() {
   }
   if (state.gameMode) window.scrollTo(0, 0);
   renderBoard();
-  gameModeToggleButton.focus();
+  if (mode === 'scorekeeper') window.SoundboardScoreSheet.open();
+  else gameModeToggleButton.focus();
 }
 
 function toggleMusicLibrary() {
@@ -2849,7 +2855,6 @@ function addSharedAudioToCategory() {
   ensureImportCategory(categoryKey);
   state.playlists[categoryKey].push({
     name: overrides.name || entry.name,
-    description: overrides.description || 'Shared app audio',
     mood: 'custom',
     startTime: overrides.startTime,
     stopTime: overrides.stopTime ?? 0,
@@ -3181,15 +3186,13 @@ function formatCategoryTitle(key) {
     .join(' ');
 }
 
-let gameStatusTimer = null;
+let statusTimer = null;
 function setStatus(message) {
   statusBar.textContent = message;
   if (!musicLibraryDialog.classList.contains('hidden')) musicLibraryFeedback.textContent = message;
-  if (state.gameMode) {
-    statusBar.classList.add('game-status-visible');
-    clearTimeout(gameStatusTimer);
-    gameStatusTimer = window.setTimeout(() => statusBar.classList.remove('game-status-visible'), 4000);
-  }
+  statusBar.classList.add('game-status-visible');
+  clearTimeout(statusTimer);
+  statusTimer = window.setTimeout(() => statusBar.classList.remove('game-status-visible'), 4000);
 }
 
 function openScoreDialog() {
@@ -3397,7 +3400,6 @@ function getMusicOverrides() {
 
   return {
     name: musicNameOverrideInput.value.trim(),
-    description: musicDescriptionOverrideInput.value.trim(),
     startTime,
     stopTime
   };
@@ -3405,7 +3407,6 @@ function getMusicOverrides() {
 
 function clearMusicOverrides() {
   musicNameOverrideInput.value = '';
-  musicDescriptionOverrideInput.value = '';
   musicStartTimeInput.value = '';
   musicStopTimeInput.value = '';
 }
@@ -3415,19 +3416,22 @@ function getDefaultStopTime() {
 }
 
 function formatTimecode(totalSeconds) {
-  const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
-  const minutesPart = Math.floor(seconds / 60);
-  const secondsPart = seconds % 60;
-  return `${String(minutesPart).padStart(2, '0')}:${String(secondsPart).padStart(2, '0')}`;
+  const milliseconds = Math.max(0, Math.round((Number(totalSeconds) || 0) * 1000));
+  const minutesPart = Math.floor(milliseconds / 60000);
+  const secondsPart = Math.floor((milliseconds % 60000) / 1000);
+  const fraction = milliseconds % 1000;
+  return `${String(minutesPart).padStart(2, '0')}:${String(secondsPart).padStart(2, '0')}`
+    + (fraction ? `.${String(fraction).padStart(3, '0').replace(/0+$/, '')}` : '');
 }
 
 function parseTimecode(value) {
-  const match = value.trim().match(/^(\d+):([0-5]?\d)$/);
+  const match = value.trim().match(/^(\d+):([0-5]?\d(?:\.\d{1,3})?)$/);
   if (!match) {
     return null;
   }
 
-  return (Number(match[1]) * 60) + Number(match[2]);
+  const result = (Number(match[1]) * 60) + Number(match[2]);
+  return Number.isFinite(result) && result <= Number.MAX_SAFE_INTEGER / 1000 ? result : null;
 }
 
 function clearLongPressTimer(button) {
@@ -3484,7 +3488,6 @@ function openSongEditor(categoryKey, index) {
 
   state.songEditor = { categoryKey, index };
   editSongNameInput.value = track.name;
-  editSongDescriptionInput.value = track.description;
   editSongCategorySelect.value = categoryKey;
   copySongCategorySelect.value = '';
   Array.from(copySongCategorySelect.options).forEach((option) => {
@@ -3574,7 +3577,6 @@ function saveSongEdits() {
   }
 
   track.name = editSongNameInput.value.trim() || track.name;
-  track.description = editSongDescriptionInput.value.trim() || track.description;
   track.startTime = startSeconds;
   track.stopTime = stopSeconds > startSeconds ? stopSeconds : startSeconds;
   track.appleMusicUrl = '';
@@ -4281,10 +4283,20 @@ const CATEGORY_GRID_ROW_HEIGHT = 110;
 const CATEGORY_GRID_GAP = 10;
 const CATEGORY_GRID_MIN_COLUMN_WIDTH = 270;
 const CATEGORY_GRID_MAX_WIDTH = 2 * CATEGORY_WIDTH_UNITS;
-const CATEGORY_GRID_MIN_HEIGHT = 3;
+const CATEGORY_GRID_MIN_HEIGHT = 2;
 const CATEGORY_GRID_MAX_HEIGHT = 10;
 const CATEGORY_GRID_DEFAULT_HEIGHT = 4;
 let categoryGrid = { columns: 1, rows: CATEGORY_GRID_MAX_HEIGHT, cellWidth: CATEGORY_GRID_MIN_COLUMN_WIDTH, placement: new Map() };
+const boardScroller = document.querySelector('.board-scroll');
+const SHORT_LANDSCAPE_QUERY = window.matchMedia('(any-pointer: coarse) and (orientation: landscape) and (max-height: 600px)');
+
+function categoryGridRowHeight() {
+  return !state.gameMode && !state.laptopMode && SHORT_LANDSCAPE_QUERY.matches ? 80 : CATEGORY_GRID_ROW_HEIGHT;
+}
+
+function categoryBoardScroller() {
+  return !state.gameMode && !state.laptopMode ? boardScroller : boardElement;
+}
 
 function categoryRectsOverlap(a, b) {
   return a.col < b.col + b.w && b.col < a.col + a.w && a.row < b.row + b.h && b.row < a.row + a.h;
@@ -4297,11 +4309,12 @@ function categoryRectOverlapsOthers(placement, key, rect) {
 function computeCategoryPlacement(keys, columns, mobile = false) {
   const placement = new Map();
   const pending = [];
+  const reflow = mobile && state.laptopMode;
   keys.forEach((key) => {
     const saved = (mobile ? state.mobileCategorySizes : state.categorySizes)[key] || {};
     const rect = {
-      col: mobile || !Number.isFinite(saved.col) ? undefined : Math.round(saved.col * CATEGORY_WIDTH_UNITS),
-      row: mobile ? undefined : saved.row,
+      col: reflow || !Number.isFinite(saved.col) ? undefined : Math.round(saved.col * CATEGORY_WIDTH_UNITS),
+      row: reflow ? undefined : saved.row,
       w: Math.min(columns, Math.max(1, Math.round((saved.w || 1) * CATEGORY_WIDTH_UNITS))),
       h: saved.h || CATEGORY_GRID_DEFAULT_HEIGHT
     };
@@ -4379,14 +4392,27 @@ function moveMobileCategory(categoryKey, targetKey, after) {
   return true;
 }
 
+let categoryLayoutRetryScheduled = false;
+let categoryLayoutRetried = false;
+
 function updateCategoryGridLayout() {
   window.SoundboardLaptopLayout.sync();
   state.mobileLayoutProfile = getMobileLayoutProfile();
   boardElement.dataset.screenProfile = isMobileBoardLayout() ? state.mobileLayoutProfile : 'desktop';
-  const boardWidth = boardElement.clientWidth;
-  if (!boardWidth) {
+  const boardStyle = getComputedStyle(boardElement);
+  const boardWidth = boardElement.clientWidth - parseFloat(boardStyle.paddingLeft) - parseFloat(boardStyle.paddingRight);
+  if (boardWidth <= 0) {
+    if (!categoryLayoutRetried && !categoryLayoutRetryScheduled) {
+      categoryLayoutRetryScheduled = true;
+      requestAnimationFrame(() => {
+        categoryLayoutRetryScheduled = false;
+        categoryLayoutRetried = true;
+        updateCategoryGridLayout();
+      });
+    }
     return;
   }
+  categoryLayoutRetried = false;
 
   const cards = [...boardElement.querySelectorAll('.playlist-column')];
   noVisibleCategoriesMessage.classList.toggle('hidden', cards.length > 0);
@@ -4396,34 +4422,63 @@ function updateCategoryGridLayout() {
     delete boardElement.dataset.gridColumns;
     const minWidth = isMobileBoardLayout() ? 148 : 260;
     const columns = Math.max(1, Math.min(cards.length || 1, Math.floor((boardWidth + CATEGORY_GRID_GAP) / (minWidth + CATEGORY_GRID_GAP))));
-    const rows = Math.max(1, Math.ceil(cards.length / columns));
     const viewportBottom = (window.visualViewport?.offsetTop || 0) + (window.visualViewport?.height || window.innerHeight);
-    const controlsTop = document.querySelector('.topbar').getBoundingClientRect().top;
+    const controlsRect = document.querySelector('.topbar').getBoundingClientRect();
+    const boardTop = boardElement.getBoundingClientRect().top;
+    const controlsTop = controlsRect.top > boardTop
+      ? controlsRect.top : viewportBottom - controlsRect.height;
     const availableHeight = state.laptopMode ? boardElement.getBoundingClientRect().height
-      : Math.max(0, Math.min(viewportBottom, controlsTop) - boardElement.getBoundingClientRect().top - 6);
+      : Math.max(80, Math.min(viewportBottom, controlsTop) - boardTop - 6);
     boardElement.style.height = state.laptopMode ? '' : `${availableHeight}px`;
-    boardElement.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-    boardElement.style.gridTemplateRows = `repeat(${rows}, minmax(80px, 1fr))`;
-    boardElement.classList.toggle('game-compact', isMobileBoardLayout() || (availableHeight - CATEGORY_GRID_GAP * (rows - 1)) / rows < 180);
     const keys = [...Object.keys(state.playlists).filter((key) => key !== 'built-in-sounds'), 'scorekeeper'];
     const order = isMobileBoardLayout() ? mobileCategoryOrder() : categoriesInDesktopOrder(keys);
-    cards.map((card, index) => ({ card, index, order: order.indexOf(card.dataset.categoryKey) }))
+    const orderedCards = cards.map((card, index) => ({ card, index, order: order.indexOf(card.dataset.categoryKey) }))
       .sort((a, b) => (a.order < 0 ? Number.MAX_SAFE_INTEGER : a.order)
-        - (b.order < 0 ? Number.MAX_SAFE_INTEGER : b.order) || a.index - b.index)
-      .forEach(({ card }, order) => {
-        card.classList.remove('category-narrow');
-        card.style.gridColumn = '';
-        card.style.gridRow = '';
-        card.style.order = String(order);
-        const list = card.querySelector('.track-list');
-        if (list) list.style.maxHeight = '';
-      });
+        - (b.order < 0 ? Number.MAX_SAFE_INTEGER : b.order) || a.index - b.index);
+    let rows = 1;
+    let usedColumns = 0;
+    orderedCards.forEach(({ card }, order) => {
+      const span = card.dataset.categoryKey === 'scorekeeper' ? Math.min(2, columns) : 1;
+      if (usedColumns + span > columns) {
+        rows += 1;
+        usedColumns = 0;
+      }
+      usedColumns += span;
+      card.classList.remove('category-narrow');
+      card.style.gridColumn = span > 1 ? `span ${span}` : '';
+      card.style.gridRow = '';
+      card.style.order = String(order);
+      const list = card.querySelector('.track-list');
+      if (list) list.style.maxHeight = '';
+    });
+    const contentHeight = Math.max(0, availableHeight - parseFloat(boardStyle.paddingTop) - parseFloat(boardStyle.paddingBottom));
+    const gap = Math.min(CATEGORY_GRID_GAP, contentHeight / rows * 0.06);
+    const rowHeight = Math.max(0, (contentHeight - gap * (rows - 1)) / rows);
+    boardElement.style.gap = `${gap}px`;
+    boardElement.style.setProperty('--game-row-height', `${rowHeight}px`);
+    boardElement.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+    boardElement.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    boardElement.classList.toggle('game-compact', isMobileBoardLayout() || rowHeight < 180);
+    const titleScales = cards.flatMap((card) => {
+      const button = card.querySelector('.playlist-play');
+      const title = button?.querySelector('.playlist-play-title');
+      if (!title || !title.offsetWidth || !title.offsetHeight) return [];
+      return [{
+        button,
+        scale: Math.min(1, Math.max(0, button.clientWidth - 4) / (title.offsetWidth + 1),
+          Math.max(0, button.clientHeight - 4) / (title.offsetHeight + 1))
+      }];
+    });
+    titleScales.forEach(({ button, scale }) => button.style.setProperty('--play-title-scale', String(scale)));
     return;
   }
   boardElement.style.height = '';
+  boardElement.style.gap = '';
+  boardElement.style.removeProperty('--game-row-height');
   boardElement.classList.remove('game-compact');
   const mobile = isMobileBoardLayout();
   boardElement.classList.toggle('board-mobile', mobile);
+  boardElement.classList.toggle('board-reflow', mobile && state.laptopMode);
   cards.forEach((card) => {
     card.style.order = '';
     const list = card.querySelector('.track-list');
@@ -4443,7 +4498,7 @@ function updateCategoryGridLayout() {
   categoryGrid = { columns, rows, cellWidth, placement };
 
   boardElement.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-  boardElement.style.gridTemplateRows = `repeat(${rows}, ${CATEGORY_GRID_ROW_HEIGHT}px)`;
+  boardElement.style.gridTemplateRows = `repeat(${rows}, ${categoryGridRowHeight()}px)`;
 
   const cells = boardElement.querySelectorAll('.category-grid-cell');
   if (cells.length !== baseColumns * rows || boardElement.dataset.gridColumns !== String(columns)) {
@@ -4468,6 +4523,7 @@ function updateCategoryGridLayout() {
     card.style.gridColumn = `${rect.col + 1} / span ${rect.w}`;
     card.style.gridRow = `${rect.row + 1} / span ${rect.h}`;
     card.classList.toggle('category-narrow', rect.w * cellWidth + (rect.w - 1) * CATEGORY_GRID_GAP < 200);
+    card.classList.toggle('category-short', rect.h === CATEGORY_GRID_MIN_HEIGHT);
   });
 }
 
@@ -4477,9 +4533,10 @@ function getCategoryGridDropTarget(event) {
     return null;
   }
   const boardRect = boardElement.getBoundingClientRect();
+  const boardStyle = getComputedStyle(boardElement);
   const offset = state.categoryDragOffset || { x: 0, y: 0 };
-  const col = Math.round((event.clientX - boardRect.left + boardElement.scrollLeft - offset.x) / (categoryGrid.cellWidth + CATEGORY_GRID_GAP));
-  const row = Math.round((event.clientY - boardRect.top + boardElement.scrollTop - offset.y) / (CATEGORY_GRID_ROW_HEIGHT + CATEGORY_GRID_GAP));
+  const col = Math.round((event.clientX - boardRect.left - parseFloat(boardStyle.paddingLeft) + boardElement.scrollLeft - offset.x) / (categoryGrid.cellWidth + CATEGORY_GRID_GAP));
+  const row = Math.round((event.clientY - boardRect.top - parseFloat(boardStyle.paddingTop) + boardElement.scrollTop - offset.y) / (categoryGridRowHeight() + CATEGORY_GRID_GAP));
   const rect = {
     col: Math.max(0, Math.min(categoryGrid.columns - current.w, col)),
     row: Math.max(0, Math.min(categoryGrid.rows - current.h, row)),
@@ -4518,7 +4575,9 @@ function mobileCategoryDropTarget(categoryKey, x, y) {
   }).sort((a, b) => a.distance - b.distance);
   if (!candidates.length) return null;
   const { card, rect } = candidates[0];
-  const sameRow = categoryGrid.placement.get(categoryKey).row === categoryGrid.placement.get(card.dataset.categoryKey).row;
+  const sameRow = state.gameMode
+    ? Math.abs(sourceRect.top - rect.top) < 1
+    : categoryGrid.placement.get(categoryKey).row === categoryGrid.placement.get(card.dataset.categoryKey).row;
   return { key: card.dataset.categoryKey, after: sameRow ? x >= (rect.left + rect.right) / 2 : y >= (rect.top + rect.bottom) / 2, card, horizontal: sameRow };
 }
 
@@ -4545,14 +4604,14 @@ function beginCategoryCardMove(event, categoryKey, column) {
   const updateTarget = () => {
     clearDropIndicators();
     column.classList.add('category-dragging');
-    if (mobile) {
+    if (mobile && (state.gameMode || laptop)) {
       target = mobileCategoryDropTarget(categoryKey, point.x, point.y);
       if (target) {
         target.card.classList.add(target.after ? 'category-drop-after' : 'category-drop-before');
         target.card.classList.toggle('category-drop-horizontal', target.horizontal);
       }
     } else {
-      const bounds = boardElement.getBoundingClientRect();
+      const bounds = categoryBoardScroller().getBoundingClientRect();
       target = point.x >= bounds.left && point.x <= bounds.right && point.y >= bounds.top && point.y <= bounds.bottom
         ? getCategoryGridDropTarget({ clientX: point.x, clientY: point.y }) : null;
       if (target) showCategoryDropSlot(target);
@@ -4560,13 +4619,13 @@ function beginCategoryCardMove(event, categoryKey, column) {
   };
   const scrollWhileMoving = () => {
     if (!moving) return;
-    const bounds = boardElement.getBoundingClientRect();
-    const top = laptop ? bounds.top : Math.max(0, document.querySelector('.topbar').getBoundingClientRect().bottom);
-    const bottom = laptop ? bounds.bottom : window.innerHeight;
+    const bounds = categoryBoardScroller().getBoundingClientRect();
+    const top = Math.max(0, bounds.top);
+    const bottom = Math.min(window.innerHeight, bounds.bottom);
     const speed = point.y > bottom - 48 ? 15
-      : point.y < Math.min(bottom / 2, top + 32) ? -15 : 0;
+      : point.y < Math.min((top + bottom) / 2, top + 32) ? -15 : 0;
     if (speed) {
-      (laptop ? boardElement : window).scrollBy(0, speed);
+      categoryBoardScroller().scrollBy(0, speed);
       updateTarget();
     }
     scrollFrame = requestAnimationFrame(scrollWhileMoving);
@@ -4582,11 +4641,11 @@ function beginCategoryCardMove(event, categoryKey, column) {
     state.categoryDragOffset = null;
     clearDropIndicators();
     if (!moving || cancelled || !target) return;
-    if (mobile) {
+    if (mobile && (state.gameMode || laptop)) {
       if (moveMobileCategory(categoryKey, target.key, target.after)) setStatus(`${formatCategoryTitle(categoryKey)} moved.`);
     } else if (target.valid) {
       commitCategoryLayout(categoryKey, target);
-      saveCategorySizes();
+      saveCategorySizes(mobile, profile);
       updateCategoryGridLayout();
       setStatus(`${formatCategoryTitle(categoryKey)} moved.`);
     } else {
@@ -4615,7 +4674,7 @@ function moveCategoryWithKeyboard(event, categoryKey) {
   const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
   if (!direction) return;
   event.preventDefault();
-  if (isMobileBoardLayout()) {
+  if (isMobileBoardLayout() && (state.gameMode || state.laptopMode)) {
     const keys = mobileCategoryOrder().filter((key) => categoryGrid.placement.has(key));
     const index = keys.indexOf(categoryKey);
     const after = direction[0] > 0 || direction[1] > 0;
@@ -4632,7 +4691,7 @@ function moveCategoryWithKeyboard(event, categoryKey) {
     return;
   }
   commitCategoryLayout(categoryKey, next);
-  saveCategorySizes();
+  saveCategorySizes(isMobileBoardLayout());
   updateCategoryGridLayout();
   setStatus(`${formatCategoryTitle(categoryKey)} moved.`);
 }
@@ -4707,15 +4766,16 @@ function scrollTrackListToButton(list, button) {
 }
 
 function commitCategoryLayout(categoryKey, rect) {
-  if (isMobileBoardLayout()) {
+  if (isMobileBoardLayout() && state.laptopMode) {
     state.mobileCategorySizes[categoryKey] = { ...state.mobileCategorySizes[categoryKey], w: rect.w / CATEGORY_WIDTH_UNITS, h: rect.h };
     return;
   }
+  const sizes = isMobileBoardLayout() ? state.mobileCategorySizes : state.categorySizes;
   categoryGrid.placement.forEach((placed, key) => {
-    const saved = state.categorySizes[key] || {};
-    state.categorySizes[key] = { w: saved.w || 1, h: saved.h || CATEGORY_GRID_DEFAULT_HEIGHT, col: placed.col / CATEGORY_WIDTH_UNITS, row: placed.row };
+    const saved = sizes[key] || {};
+    sizes[key] = { ...saved, w: saved.w || 1, h: saved.h || CATEGORY_GRID_DEFAULT_HEIGHT, col: placed.col / CATEGORY_WIDTH_UNITS, row: placed.row };
   });
-  state.categorySizes[categoryKey] = { col: rect.col / CATEGORY_WIDTH_UNITS, row: rect.row, w: rect.w / CATEGORY_WIDTH_UNITS, h: rect.h };
+  sizes[categoryKey] = { ...sizes[categoryKey], col: rect.col / CATEGORY_WIDTH_UNITS, row: rect.row, w: rect.w / CATEGORY_WIDTH_UNITS, h: rect.h };
 }
 
 function resizeCategoryCard(categoryKey, width, height, persist = true) {
@@ -4726,7 +4786,7 @@ function resizeCategoryCard(categoryKey, width, height, persist = true) {
   const w = Math.max(1, Math.min(CATEGORY_GRID_MAX_WIDTH, categoryGrid.columns, Math.round(width)));
   const h = Math.max(CATEGORY_GRID_MIN_HEIGHT, Math.min(CATEGORY_GRID_MAX_HEIGHT, Math.round(height)));
   const next = { col: Math.min(current.col, categoryGrid.columns - w), row: current.row, w, h };
-  if (!isMobileBoardLayout() && categoryRectOverlapsOthers(categoryGrid.placement, categoryKey, next)) {
+  if (!state.laptopMode && categoryRectOverlapsOthers(categoryGrid.placement, categoryKey, next)) {
     return false;
   }
   if (next.col === current.col && w === current.w && h === current.h) {
@@ -4760,7 +4820,7 @@ function beginCategoryCardResize(event, categoryKey, column) {
       return;
     }
     const width = (rect.width + moveEvent.clientX - startX + CATEGORY_GRID_GAP) / (categoryGrid.cellWidth + CATEGORY_GRID_GAP);
-    const height = (rect.height + moveEvent.clientY - startY + CATEGORY_GRID_GAP) / (CATEGORY_GRID_ROW_HEIGHT + CATEGORY_GRID_GAP);
+    const height = (rect.height + moveEvent.clientY - startY + CATEGORY_GRID_GAP) / (categoryGridRowHeight() + CATEGORY_GRID_GAP);
     resizeCategoryCard(categoryKey, width, height, false);
   };
   const finishResize = () => {
@@ -4776,11 +4836,36 @@ function beginCategoryCardResize(event, categoryKey, column) {
 }
 
 window.addEventListener('resize', updateCategoryGridLayout);
+window.addEventListener('pageshow', updateCategoryGridLayout);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateCategoryGridLayout();
+});
 document.addEventListener('laptop-layout-changed', updateCategoryGridLayout);
 window.visualViewport?.addEventListener('resize', updateCategoryGridLayout);
-window.screen.orientation?.addEventListener('change', updateCategoryGridLayout);
+function handleScreenOrientationChange() {
+  updateCategoryGridLayout();
+  requestAnimationFrame(() => {
+    if (state.gameMode || state.laptopMode || (window.visualViewport?.scale || 1) > 1
+      || document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')
+      || document.querySelector('.settings-panel:not(.hidden), .song-editor:not(.hidden), .auth-overlay:not(.hidden)')) return;
+    window.scrollTo(0, 0);
+  });
+}
+window.screen.orientation?.addEventListener('change', handleScreenOrientationChange);
 MOBILE_BOARD_QUERY.addEventListener('change', updateCategoryGridLayout);
 TOUCH_DEVICE_QUERY.addEventListener('change', updateCategoryGridLayout);
+if (typeof ResizeObserver !== 'undefined') {
+  let pendingLayoutFrame = 0;
+  const layoutObserver = new ResizeObserver(() => {
+    if (pendingLayoutFrame) return;
+    pendingLayoutFrame = requestAnimationFrame(() => {
+      pendingLayoutFrame = 0;
+      updateCategoryGridLayout();
+    });
+  });
+  layoutObserver.observe(boardElement);
+  layoutObserver.observe(document.querySelector('.topbar'));
+}
 
 function reorderSongs(sourceCategoryKey, fromIndex, targetCategoryKey, targetIndex) {
   const sourceTracks = state.playlists[sourceCategoryKey];
@@ -4914,7 +4999,11 @@ function renderBoard() {
     playButton.type = 'button';
     playButton.className = 'playlist-play';
     playButton.setAttribute('aria-label', `Play ${formatCategoryTitle(key)} category`);
-    playButton.textContent = '▶';
+    const playTitle = document.createElement('span');
+    playTitle.className = 'playlist-play-title';
+    playTitle.textContent = formatCategoryTitle(key);
+    playTitle.setAttribute('aria-hidden', 'true');
+    playButton.appendChild(playTitle);
     playButton.addEventListener('click', () => {
       const firstAvailableIndex = tracks.findIndex((track) => !track.played && isTrackPlayableHere(track) && (!isOfflineModeActive() || isTrackAvailableOffline(track)));
       if (firstAvailableIndex < 0) {
@@ -4936,7 +5025,10 @@ function renderBoard() {
     autoplayButton.className = 'playlist-autoplay';
     autoplayButton.setAttribute('aria-pressed', String(categorySettings.autoplay));
     autoplayButton.setAttribute('aria-label', `${categorySettings.autoplay ? 'Turn off' : 'Turn on'} autoplay for ${formatCategoryTitle(key)}`);
-    autoplayButton.textContent = categorySettings.autoplay ? 'Auto On' : 'Auto Off';
+    const autoplayLabel = document.createElement('span');
+    autoplayLabel.className = 'playlist-autoplay-label';
+    autoplayLabel.textContent = categorySettings.autoplay ? 'Auto On' : 'Auto Off';
+    autoplayButton.appendChild(autoplayLabel);
     autoplayButton.addEventListener('click', () => {
       updateCategorySetting(key, 'autoplay', !getCategorySettings(key).autoplay);
       renderBoard();
@@ -5033,10 +5125,8 @@ function renderBoard() {
       button.innerHTML = `
         <canvas class="track-spectrogram" width="84" height="24" aria-hidden="true"></canvas>
         <span class="track-title"></span>
-        <span class="track-description"></span>
       `;
       button.querySelector('.track-title').textContent = track.name;
-      button.querySelector('.track-description').textContent = track.description;
       const durationLabel = document.createElement('span');
       durationLabel.className = 'track-duration-label';
       durationLabel.textContent = formatTrackCardDuration(track);
@@ -5178,7 +5268,10 @@ function renderBoard() {
   });
 
   const scorekeeperKey = 'scorekeeper';
-  if (window.SoundboardScoreSheet) {
+  if (state.gameMode && state.gameModeVariant === 'game') {
+    document.querySelector('#laptopControls .scorekeeper-category')?.remove();
+  }
+  if (window.SoundboardScoreSheet && (!state.gameMode || state.gameModeVariant === 'combined')) {
     const scorekeeperColumn = document.createElement('section');
     scorekeeperColumn.className = 'playlist-column scorekeeper-category';
     scorekeeperColumn.dataset.categoryKey = scorekeeperKey;
@@ -5217,7 +5310,8 @@ function renderBoard() {
 
   updateCategoryGridLayout();
   noVisibleCategoriesMessage.classList.toggle('hidden',
-    visibleCategories.length > 0 || (Boolean(window.SoundboardScoreSheet) && !state.laptopMode));
+    visibleCategories.length > 0 || (Boolean(window.SoundboardScoreSheet) && !state.laptopMode
+      && (!state.gameMode || state.gameModeVariant === 'combined')));
   noVisibleCategoriesMessage.textContent = state.gameMode
     ? 'No categories are visible. Exit game mode to choose categories.'
     : 'All categories are hidden. Select a category above to show it.';
@@ -5555,7 +5649,6 @@ async function fetchYouTubePlaylistTracks(playlistId, requireDurations = false) 
       .map((item) => ({
         videoId: item.contentDetails?.videoId || item.snippet?.resourceId?.videoId,
         name: item.snippet?.title || 'YouTube video',
-        description: item.snippet?.videoOwnerChannelTitle || 'YouTube video',
         artist: item.snippet?.videoOwnerChannelTitle || ''
       }))
       .filter((track) => track.videoId));
@@ -5668,7 +5761,6 @@ async function addLocalMp3ToCategory() {
     }
     const track = {
       name,
-      description: overrides.description || 'Local audio',
       mood: 'custom',
       startTime: overrides.startTime,
       stopTime: overrides.stopTime ?? durationSeconds,
@@ -5747,7 +5839,6 @@ async function addYouTubeToCategory() {
       playlistTracks.forEach((track) => {
         state.playlists[categoryKey].push({
           name: overrides.name || track.name,
-          description: overrides.description || track.description,
           mood: 'custom',
           startTime: overrides.startTime,
           stopTime: overrides.stopTime ?? track.durationSeconds,
@@ -5799,7 +5890,6 @@ async function addYouTubeToCategory() {
   ensureImportCategory(categoryKey);
   state.playlists[categoryKey].push({
     name,
-    description: overrides.description || 'YouTube video',
     mood: 'custom',
     startTime: overrides.startTime,
     stopTime: overrides.stopTime ?? 0,
@@ -5826,7 +5916,10 @@ async function addYouTubeToCategory() {
 
 pauseToggleButton.addEventListener('click', togglePause);
 document.getElementById('stopPlayback').addEventListener('click', stopAllPlayback);
-gameModeToggleButton.addEventListener('click', toggleGameMode);
+gameModeToggleButton.addEventListener('change', () => setViewingMode(gameModeToggleButton.value));
+document.addEventListener('game-score-sheet-closed', () => {
+  if (document.body.classList.contains('scorekeeper-mode')) setViewingMode('normal');
+});
 scoreButton.addEventListener('click', openScoreDialog);
 scoreTeamsButton.addEventListener('click', openScoreTeamsDialog);
 saveScoreTeamsButton.addEventListener('click', saveScoreTeams);

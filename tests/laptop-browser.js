@@ -46,6 +46,17 @@ async function runLaptopBrowserTests() {
         `${id} is clipped or too small on lower screen`);
     }
     assert(toggle.getAttribute('aria-pressed') === 'true', 'Manual toggle did not reflect automatic posture');
+    const controls = document.querySelector('.top-controls').getBoundingClientRect();
+    const stop = bounds(document.getElementById('stopPlayback'));
+    assert(Math.abs((stop.left + stop.right) / 2 - (controls.left + controls.right) / 2) < 1,
+      'Laptop Stop is not centered');
+    assert(Math.abs((stop.left + stop.right) / 2 - (bounds(toolbar).left + bounds(toolbar).right) / 2) < 1,
+      'Laptop Stop is not centered in the toolbar');
+    if (width >= 600) {
+      assert(gameModeToggleButton.parentElement === toggle.parentElement
+        && bounds(gameModeToggleButton).bottom <= stop.top + 1
+        && bounds(toggle).bottom <= stop.top + 1, 'Laptop mode buttons are not above the actions');
+    }
   };
   try {
     assert(!layout.active, 'Laptop fixture started active');
@@ -86,7 +97,8 @@ async function runLaptopBrowserTests() {
     checkLayout(300, 320);
     assert(scoreActions.querySelector('.scorekeeper-score').textContent === score, 'Score changed on layout/render');
 
-    gameModeToggleButton.click();
+    gameModeToggleButton.value = 'combined';
+    gameModeToggleButton.dispatchEvent(new Event('change'));
     assert(state.gameMode && layout.active, 'Game mode exited laptop mode');
     checkLayout(300, 320);
     for (const button of scoreActions.querySelectorAll('button')) {
@@ -123,6 +135,24 @@ async function runLaptopBrowserTests() {
     checkLayout(300, 320);
     assert(JSON.stringify(state.mobileCategoryLayouts) === sizes && JSON.stringify(state.playlists) === songs,
       'Posture changes modified layouts or songs');
+    gameModeToggleButton.value = 'game';
+    gameModeToggleButton.dispatchEvent(new Event('change'));
+    assert(state.gameMode && state.gameModeVariant === 'game'
+      && !document.querySelector('.scorekeeper-category') && boardElement.querySelector('.playlist-column'),
+      'Game mode did not show music without the Scorekeeper, including in laptop mode');
+    gameModeToggleButton.value = 'combined';
+    gameModeToggleButton.dispatchEvent(new Event('change'));
+    assert(dock.querySelector('.scorekeeper-category') && document.querySelector('.scorekeeper-category-actions') === scoreActions,
+      'G/S did not restore the existing Scorekeeper');
+    gameModeToggleButton.value = 'scorekeeper';
+    gameModeToggleButton.dispatchEvent(new Event('change'));
+    assert(!state.gameMode && document.body.classList.contains('scorekeeper-mode')
+      && !document.querySelector('.score-sheet-editor').classList.contains('hidden'),
+      'Scorekeeper mode did not open the sheet');
+    document.querySelector('[aria-label="Close score sheet"]').click();
+    assert(!document.body.classList.contains('scorekeeper-mode') && gameModeToggleButton.value === 'normal'
+      && document.querySelector('.score-sheet-editor').classList.contains('hidden'),
+      'Closing Scorekeeper mode did not return to normal');
     return { passed: true, unsupportedFallback: true, manualOverride: true, automaticPosture: true,
       hingeGeometry: true, bookIgnored: true, gameMode: true, lowerDialogs: true, playbackPreserved: true };
   } finally {
@@ -137,7 +167,7 @@ async function runLaptopBrowserTests() {
     if (original.foldable === null) localStorage.removeItem('hs-foldable-device-v1');
     state.currentTrack = original.track;
     state.currentCategoryKey = original.trackKey;
-    if (state.gameMode !== original.game) toggleGameMode();
+    if (state.gameMode !== original.game) setViewingMode(original.game ? 'combined' : 'normal');
     settingsPanel.classList.toggle('hidden', original.settingsHidden);
     document.getElementById('sideMenuList').classList.toggle('hidden', original.menuHidden);
     menu.querySelector('button').setAttribute('aria-expanded', String(!original.menuHidden));
@@ -148,15 +178,20 @@ async function runLaptopBrowserTests() {
 async function runGameControlsBrowserTests() {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const original = { Audio: window.Audio, game: state.gameMode, paused: state.isPaused,
-    title: soundboardTitle.textContent, horn: state.settings.builtInHornAudioUrl };
+    title: soundboardTitle.textContent, horn: state.settings.builtInHornAudioUrl,
+    foldable: localStorage.getItem('hs-foldable-device-v1') };
   const rect = (id) => document.getElementById(id).getBoundingClientRect();
   const narrow = window.innerWidth < 600;
   const checkControls = () => {
     const stop = rect('stopPlayback');
-    const ids = ['pauseToggle', 'goalHorn', 'visitorHorn', 'scoreButton'];
+    const actionIds = ['pauseToggle', 'goalHorn', 'visitorHorn', 'scoreButton'];
+    const ids = [...actionIds];
     if (!document.getElementById('laptopModeToggle').hidden) ids.push('laptopModeToggle');
     if (state.gameMode || state.laptopMode) ids.push('gameModeToggle');
     const buttons = [stop, ...ids.map(rect)];
+    const controls = document.querySelector('.top-controls').getBoundingClientRect();
+    assert(Math.abs((stop.left + stop.right) / 2 - (controls.left + controls.right) / 2) < 1,
+      'Stop is not centered in the action controls');
     for (const [index, button] of buttons.entries()) {
       assert(button.width >= 44 && button.height >= 44 && button.left >= 0 && button.right <= innerWidth,
         'Playback button is clipped or too small: ' + JSON.stringify({id: index === 0 ? 'stopPlayback' : ids[index - 1], rect: button.toJSON()}));
@@ -170,16 +205,31 @@ async function runGameControlsBrowserTests() {
         'Small controls are not stacked');
       assert(stop.top <= rect('pauseToggle').top && stop.bottom >= rect('visitorHorn').bottom, 'Stop does not span the control stack');
     } else {
-      assert(buttons.every((button) => Math.abs(button.top - stop.top) < 1), 'Wide playback controls do not share one row'
-        + JSON.stringify({width: innerWidth, game: state.gameMode, rectangles: buttons.map((button) => button.toJSON())}));
+      assert(actionIds.every((id) => Math.abs(rect(id).top - stop.top) < 1), 'Wide playback actions do not share one row '
+        + JSON.stringify({ width: innerWidth, game: state.gameMode, actions: [stop, ...actionIds.map(rect)].map((r) => r.toJSON()) }));
+      assert(['pauseToggle', 'goalHorn'].every((id) => rect(id).right <= stop.left)
+        && ['visitorHorn', 'scoreButton'].every((id) => rect(id).left >= stop.right),
+        'Wide actions do not flank Stop');
+      assert(actionIds.every((id) => stop.width > rect(id).width), 'Wide Stop is not larger than the other actions');
       if (!state.gameMode && !state.laptopMode) {
         assert(stop.top >= document.querySelector('.brand-block').getBoundingClientRect().bottom,
           'Wide playback row is not below the team title');
+        const laptop = document.getElementById('laptopModeToggle');
+        if (!laptop.hidden) assert(laptop.parentElement === gameModeToggleButton.parentElement,
+          'Laptop mode is not beside Game mode in the title');
+      } else {
+        assert(rect('gameModeToggle').bottom <= stop.top + 1, 'Game mode is not above the action row');
+        if (!document.getElementById('laptopModeToggle').hidden) {
+          assert(rect('laptopModeToggle').bottom <= stop.top + 1, 'Laptop mode is not above the action row');
+        }
       }
     }
   };
   try {
-    if (state.gameMode) toggleGameMode();
+    if (state.gameMode) setViewingMode('normal');
+    const foldable = document.getElementById('foldableDevice');
+    foldable.checked = true;
+    foldable.dispatchEvent(new Event('change'));
     soundboardTitle.textContent = 'Team Canan';
     assert(gameModeToggleButton.parentElement.classList.contains('brand-block'), 'Game mode is not beside the title');
     if (narrow) {
@@ -189,10 +239,19 @@ async function runGameControlsBrowserTests() {
       assert(parseFloat(getComputedStyle(document.querySelector('.page-shell')).paddingTop) <= 10, 'Reserved top gap remains');
     }
     checkControls();
-    gameModeToggleButton.click();
+    gameModeToggleButton.value = 'game';
+    gameModeToggleButton.dispatchEvent(new Event('change'));
+    assert(state.gameMode && state.gameModeVariant === 'game'
+      && !document.querySelector('.scorekeeper-category') && boardElement.querySelector('.playlist-column'),
+      'Game mode did not show only music categories');
+    gameModeToggleButton.value = 'normal';
+    gameModeToggleButton.dispatchEvent(new Event('change'));
+    gameModeToggleButton.value = 'combined';
+    gameModeToggleButton.dispatchEvent(new Event('change'));
     assert(boardElement.getBoundingClientRect().top <= 1, 'Game board retains a top gap');
     checkControls();
-    gameModeToggleButton.click();
+    gameModeToggleButton.value = 'normal';
+    gameModeToggleButton.dispatchEvent(new Event('change'));
     assert(gameModeToggleButton.parentElement.classList.contains('brand-block') && document.querySelectorAll('#gameModeToggle').length === 1,
       'Exiting Game mode failed to restore singleton header toggle');
     window.Audio = class {
@@ -227,6 +286,10 @@ async function runGameControlsBrowserTests() {
     state.isPaused = original.paused;
     syncPauseButton();
     soundboardTitle.textContent = original.title;
-    if (state.gameMode !== original.game) toggleGameMode();
+    if (state.gameMode !== original.game) setViewingMode(original.game ? 'combined' : 'normal');
+    const foldable = document.getElementById('foldableDevice');
+    foldable.checked = original.foldable === 'true';
+    foldable.dispatchEvent(new Event('change'));
+    if (original.foldable === null) localStorage.removeItem('hs-foldable-device-v1');
   }
 }

@@ -35,6 +35,9 @@ class SharedCategoryTests(unittest.TestCase):
                 CREATE TABLE shared_categories (
                     id INTEGER PRIMARY KEY AUTOINCREMENT, owner_id INTEGER NOT NULL, key TEXT NOT NULL,
                     name TEXT NOT NULL, tracks TEXT NOT NULL, updated REAL NOT NULL, UNIQUE (owner_id, key));
+                CREATE TABLE managed_local_categories (category_id INTEGER PRIMARY KEY);
+                CREATE TABLE shared_audio (id TEXT PRIMARY KEY, name TEXT);
+                CREATE TABLE shared_audio_name_versions (audio_id TEXT PRIMARY KEY, version INTEGER);
             """)
 
     def call(self, method, user_id, body=None, path='/api/x'):

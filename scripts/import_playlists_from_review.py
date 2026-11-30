@@ -73,11 +73,11 @@ def import_review(export, review, database, uploads, expected_matches):
             repeatable = row['Repeatable'].strip().lower()
             if repeatable not in ('true', 'false'):
                 raise ValueError(f'Invalid repeatable flag on row {line}.')
-            name, description, mood = row['Song Name'].strip(), row['Description'].strip(), row['Mood'].strip()
-            if not name or len(name) > 120 or len(description) > 300 or len(mood) > 40:
+            name, mood = row['Song Name'].strip(), row['Mood'].strip()
+            if not name or len(name) > 120 or len(mood) > 40:
                 raise ValueError(f'Invalid track details on row {line}.')
             track = {
-                'name': name, 'description': description, 'mood': mood,
+                'name': name, 'mood': mood,
                 'startTime': seconds(row['Start Time'], 'start time', line),
                 'stopTime': seconds(row['Stop Time'], 'stop time', line),
                 'durationSeconds': seconds(row['Duration Seconds'], 'duration', line),
